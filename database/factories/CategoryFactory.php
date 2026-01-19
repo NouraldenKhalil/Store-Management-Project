@@ -1,0 +1,66 @@
+<?php
+
+namespace Database\Factories;
+
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Category>
+ */
+class CategoryFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        // قائمة بأسماء الفئات العربية الشائعة
+        $arabicCategories = [
+            // إلكترونيات
+            'إلكترونيات',
+            'هواتف ذكية',
+            'حواسيب محمولة',
+            'أجهزة لوحية',
+            'سماعات',
+            'شواحن',
+
+            // ملابس
+            'ملابس رجالية',
+            'ملابس نسائية',
+            'ملابس أطفال',
+            'أحذية',
+            'حقائب',
+            'إكسسوارات',
+
+            // منزلية
+            'أثاث',
+            'أدوات مطبخ',
+            'أجهزة كهربائية',
+            'ديكور',
+            'سجاد',
+            'ستائر',
+
+            // غذائية
+            'معلبات',
+            'مشروبات',
+            'حلويات',
+            'مكسرات',
+            'بهارات',
+            'زيوت',
+
+            // أخرى
+            'كتب',
+            'ألعاب',
+            'رياضة',
+            'سيارات',
+            'بناء',
+            'صيدلية'
+        ];
+
+        return [
+            'name' => $this->faker->unique()->randomElement($arabicCategories),
+        ];
+    }
+}

@@ -1,0 +1,62 @@
+<?php
+
+namespace Database\Factories;
+
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Unit>
+ */
+class UnitFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        // قائمة بالوحدات العربية الشائعة
+        $arabicUnits = [
+            // وحدات الوزن
+            'كيلوغرام',
+            'غرام',
+            'طن',
+            'أوقية',
+            'رطل',
+
+            // وحدات الحجم
+            'لتر',
+            'مللتر',
+            'غالون',
+            'برميل',
+            'متر مكعب',
+
+            // وحدات العدد
+            'قطعة',
+            'كرتون',
+            'علبة',
+            'كيس',
+            'زوج',
+            'دزينة',
+
+            // وحدات الطول
+            'متر',
+            'سنتيمتر',
+            'قدم',
+            'ياردة',
+
+            // وحدات أخرى
+            'عبوة',
+            'رزمة',
+            'لفة',
+            'مكعب',
+            'زجاجة',
+            'علبة صفيح'
+        ];
+
+        return [
+            'name' => $this->faker->unique()->randomElement($arabicUnits),
+        ];
+    }
+}

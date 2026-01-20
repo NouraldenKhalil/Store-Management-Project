@@ -10,12 +10,6 @@ class Handler extends ExceptionHandler
 {
     public static function handleNotFoundHttpException(NotFoundHttpException $e)
     {
-        $locale = request()->header('locale') ?? config('app.locale');
-        if (!in_array($locale, config('app.available_locales'))) {
-            $locale  = config('app.fallback_locale');
-        }
-        app()->setLocale($locale);
-
         $modelName = 'Resource';
 
         if ($e->getPrevious() instanceof ModelNotFoundException) {

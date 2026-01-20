@@ -64,7 +64,7 @@ class ContactRepository {
         return Contact::query()
             ->whereAny($search_fields, 'like', $keyword . '%')
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage, ['id', 'name', 'store_name', 'phone_number'])
+            ->cursorPaginate($numberPerPage, ['id', 'name', 'store_name', 'phone_number', 'type'])
             ->withQueryString();
     }
 }

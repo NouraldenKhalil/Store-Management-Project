@@ -1,0 +1,29 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "My API",
+        "version": "1.0"
+    },
+    "paths": {
+        "/api/ping": {
+            "get": {
+                "tags": [
+                    "Default"
+                ],
+                "summary": "Ping endpoint to verify API is up",
+                "operationId": "3c3540ea208645edc308798448894b8a",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Default",
+            "description": "Default"
+        }
+    ]
+}

@@ -25,7 +25,7 @@ paths:
           schema:
             type: string
             enum: [ مورد, زبون ]
-          required: true
+          required: false
           description: "type of contact"
 
       responses:
@@ -439,7 +439,7 @@ paths:
           schema:
             type: string
             enum: [ مورد, زبون ]
-          required: true
+          required: false
           description: "type of contact"
         - in: query
           name: keyword

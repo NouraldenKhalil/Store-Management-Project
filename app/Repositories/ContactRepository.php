@@ -20,7 +20,7 @@ class ContactRepository {
         return $contact->delete();
     }
 
-    public function getPaginatedData(string $type, $numberPerPage = 10)
+    public function getPaginatedFilteredData(string $type, $numberPerPage = 10)
     {
         return Contact::query()
             ->where('type', $type)
@@ -29,7 +29,15 @@ class ContactRepository {
             ->withQueryString();
     }
 
-    public function search(string $type, string $keyword, $numberPerPage = 10)
+    public function getPaginatedData($numberPerPage = 10)
+    {
+        return Contact::query()
+            ->orderBy('name', 'asc')
+            ->cursorPaginate($numberPerPage, ['id', 'name', 'store_name', 'phone_number', 'type'])
+            ->withQueryString();
+    }
+
+    public function searchWithFilter(string $type, string $keyword, $numberPerPage = 10)
     {
         $search_fields = [
             'name',
@@ -39,6 +47,21 @@ class ContactRepository {
 
         return Contact::query()
             ->where('type', $type)
+            ->whereAny($search_fields, 'like', $keyword . '%')
+            ->orderBy('name', 'asc')
+            ->cursorPaginate($numberPerPage, ['id', 'name', 'store_name', 'phone_number'])
+            ->withQueryString();
+    }
+
+    public function search(string $keyword, $numberPerPage = 10)
+    {
+        $search_fields = [
+            'name',
+            'store_name',
+            'phone_number',
+        ];
+
+        return Contact::query()
             ->whereAny($search_fields, 'like', $keyword . '%')
             ->orderBy('name', 'asc')
             ->cursorPaginate($numberPerPage, ['id', 'name', 'store_name', 'phone_number'])

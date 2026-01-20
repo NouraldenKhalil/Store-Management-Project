@@ -19,7 +19,11 @@ class ContactService
 
     public function getContacts(array $inputs)
     {
-        $paginatedData = $this->contactRepository->getPaginatedData($inputs['type']);
+        if (isset($inputs['type'])) {
+            $paginatedData = $this->contactRepository->getPaginatedFilteredData($inputs['type']);
+        } else {
+            $paginatedData = $this->contactRepository->getPaginatedData();
+        }
         $data = [
             'contacts' => ContactResource::collection($paginatedData),
             'nextPageUrl' => $paginatedData->nextPageUrl(),
@@ -33,7 +37,11 @@ class ContactService
 
     public function searchContacts(array $inputs)
     {
-        $paginatedResults = $this->contactRepository->search($inputs['type'], $inputs['keyword']);
+        if (isset($inputs['type'])) {
+            $paginatedResults = $this->contactRepository->searchWithFilter($inputs['type'], $inputs['keyword']);
+        } else {
+            $paginatedResults = $this->contactRepository->search($inputs['keyword']);
+        }
         $data = [
             'contacts' => ContactResource::collection($paginatedResults),
             'nextPageUrl' => $paginatedResults->nextPageUrl(),

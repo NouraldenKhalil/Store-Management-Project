@@ -22,7 +22,7 @@ class SearchContactRequest extends BaseRequest
     public function rules(): array
     {
         return [
-            'type' => 'required|in:زبون,مورد',
+            'type' => 'sometimes|in:زبون,مورد',
             'keyword' => 'required|string'
         ];
     }

@@ -25,7 +25,7 @@ class ContactRepository {
         return Contact::query()
             ->where('type', $type)
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage, ['id', 'name', 'store_name', 'phone_number'])
+            ->cursorPaginate($numberPerPage, ['id', 'name', 'store_name', 'phone_number', 'debts_value'])
             ->withQueryString();
     }
 
@@ -33,7 +33,7 @@ class ContactRepository {
     {
         return Contact::query()
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage, ['id', 'name', 'store_name', 'phone_number', 'type'])
+            ->cursorPaginate($numberPerPage, ['id', 'name', 'store_name', 'phone_number', 'type', 'debts_value'])
             ->withQueryString();
     }
 
@@ -49,7 +49,7 @@ class ContactRepository {
             ->where('type', $type)
             ->whereAny($search_fields, 'like', $keyword . '%')
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage, ['id', 'name', 'store_name', 'phone_number'])
+            ->cursorPaginate($numberPerPage, ['id', 'name', 'store_name', 'phone_number', 'debts_value'])
             ->withQueryString();
     }
 
@@ -64,7 +64,7 @@ class ContactRepository {
         return Contact::query()
             ->whereAny($search_fields, 'like', $keyword . '%')
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage, ['id', 'name', 'store_name', 'phone_number', 'type'])
+            ->cursorPaginate($numberPerPage, ['id', 'name', 'store_name', 'phone_number', 'type', 'debts_value'])
             ->withQueryString();
     }
 }

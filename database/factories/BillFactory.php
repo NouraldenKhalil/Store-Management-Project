@@ -39,6 +39,12 @@ class BillFactory extends Factory
             BillStatus::PARTIALLY_PAID => $this->faker->randomFloat(2, 1, $totalValue - 1),
         };
 
+        if ($type === BillType::SUPPLIER) {
+            $contact->update(['debts_value' => $totalValue - $paidValue]);
+        } else {
+            $contact->update(['debts_value' => -($totalValue - $paidValue)]);
+        }
+
         return [
             'contact_id' => $contact->id,
             'type' => $type,
@@ -46,5 +52,9 @@ class BillFactory extends Factory
             'paid_value' => $paidValue,
             'status' => $status,
         ];
+    }
+
+    public function cal_debts($contact_id, $total_value, $paid_value, $type) {
+
     }
 }

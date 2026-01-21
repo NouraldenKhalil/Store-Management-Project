@@ -19,7 +19,9 @@ return new class extends Migration
             $table->string('phone_number', 20);
             $table->string('address', 100);
             $table->enum('type', ContactType::values());
+            $table->double('debts_value')->default(0);
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

@@ -23,6 +23,7 @@ return new class extends Migration
             $table->foreignIdFor(Category::class)->constrained()->cascadeOnUpdate();
             $table->foreignIdFor(Unit::class)->constrained()->cascadeOnUpdate();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

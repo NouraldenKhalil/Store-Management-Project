@@ -497,3 +497,587 @@ paths:
                   status_code:
                     type: integer
                     example: 200
+  /category:
+    get:
+      tags:
+        - Categories
+      summary: Get paginated categories
+      description: Returns a paginated list of all categories.
+      operationId: getCategories
+      parameters:
+        - in: query
+          name: cursor
+          schema:
+            type: string
+          required: false
+          description: "Cursor for pagination, use to get the next set of results"
+      responses:
+        '200':
+          description: List of categories retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      categories:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              example: 1
+                            name:
+                              type: string
+                              example: "أجهزة لوحية"
+                      nextPageUrl:
+                        type: string
+                        nullable: true
+                        example: "http://127.0.0.1:8000/api/category?cursor=eyJuYW1lIjoiXHUwNjMzXHUwNjJhXHUwNjI3XHUwNjI2XHUwNjMxIiwiX3BvaW50c1RvTmV4dEl0ZW1zIjp0cnVlfQ"
+                      previousPageUrl:
+                        type: string
+                        nullable: true
+                        example: null
+                  message:
+                    type: string
+                    example: "تم الحصول على البيانات بنجاح"
+                  status_code:
+                    type: integer
+                    example: 200
+
+  /category/store:
+    post:
+      tags:
+        - Categories
+      summary: Create a new category
+      description: Create a new category with the provided name
+      operationId: storeCategory
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  description: "اسم الفئة"
+                  example: "أجهزة لوحية"
+              example:
+                name: "أجهزة لوحية"
+      responses:
+        '201':
+          description: Category created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: تم إضافة الفئة بنجاح
+                  status_code:
+                    type: integer
+                    example: 201
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: اسم الفئة مطلوب أو مسجل مسبقاً
+                  status_code:
+                    type: integer
+                    example: 422
+
+  /category/{category}:
+    post:
+      tags:
+        - Categories
+      summary: Update an existing category
+      description: Update category name by ID
+      operationId: updateCategory
+      parameters:
+        - in: path
+          name: category
+          required: true
+          schema:
+            type: integer
+          description: "Category ID"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: "اسم الفئة"
+                  example: "أجهزة لوحية محمولة"
+              example:
+                name: "أجهزة لوحية محمولة"
+      responses:
+        '200':
+          description: Category updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: تم تحديث بيانات الفئة بنجاح
+                  status_code:
+                    type: integer
+                    example: 200
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: اسم الفئة مسجل مسبقاً
+                  status_code:
+                    type: integer
+                    example: 422
+        '404':
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Category not found
+                  status_code:
+                    type: integer
+                    example: 404
+
+    delete:
+      tags:
+        - Categories
+      summary: Delete a category
+      description: Delete a category by ID
+      operationId: destroyCategory
+      parameters:
+        - in: path
+          name: category
+          required: true
+          schema:
+            type: integer
+          description: "Category ID"
+      responses:
+        '200':
+          description: Category deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: تم حذف الفئة بنجاح
+                  status_code:
+                    type: integer
+                    example: 200
+        '404':
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Category not found
+                  status_code:
+                    type: integer
+                    example: 404
+
+  /category/search:
+    get:
+      tags:
+        - Categories
+      summary: Search for categories
+      description: Returns a paginated list of categories based on search keyword.
+      operationId: searchCategories
+      parameters:
+        - in: query
+          name: cursor
+          schema:
+            type: string
+          required: false
+          description: "Cursor for pagination, use to get the next set of results"
+        - in: query
+          name: keyword
+          schema:
+            type: string
+          required: true
+          description: "search keyword"
+      responses:
+        '200':
+          description: List of categories retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      categories:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              example: 1
+                            name:
+                              type: string
+                              example: "أجهزة لوحية"
+                      nextPageUrl:
+                        type: string
+                        nullable: true
+                        example: null
+                      previousPageUrl:
+                        type: string
+                        nullable: true
+                        example: null
+                  message:
+                    type: string
+                    example: "تم الحصول على نتائج البحث بنجاح"
+                  status_code:
+                    type: integer
+                    example: 200
+  /unit:
+    get:
+      tags:
+        - Units
+      summary: Get paginated units
+      description: Returns a paginated list of all units.
+      operationId: getUnits
+      parameters:
+        - in: query
+          name: cursor
+          schema:
+            type: string
+          required: false
+          description: "Cursor for pagination, use to get the next set of results"
+      responses:
+        '200':
+          description: List of units retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      units:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              example: 3
+                            name:
+                              type: string
+                              example: "سنتيمتر"
+                      nextPageUrl:
+                        type: string
+                        nullable: true
+                        example: null
+                      previousPageUrl:
+                        type: string
+                        nullable: true
+                        example: null
+                  message:
+                    type: string
+                    example: "تم الحصول على البيانات بنجاح"
+                  status_code:
+                    type: integer
+                    example: 200
+  /unit/store:
+    post:
+      tags:
+        - Units
+      summary: Create a new unit
+      description: Create a new unit with the provided name
+      operationId: storeUnit
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  description: "اسم الوحدة"
+                  example: "سنتيمتر"
+              example:
+                name: "سنتيمتر"
+      responses:
+        '201':
+          description: Unit created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: تم إضافة الوحدة بنجاح
+                  status_code:
+                    type: integer
+                    example: 201
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: اسم الوحدة مطلوب أو مسجل مسبقاً
+                  status_code:
+                    type: integer
+                    example: 422
+
+  /unit/{unit}:
+    post:
+      tags:
+        - Units
+      summary: Update an existing unit
+      description: Update unit name by ID
+      operationId: updateUnit
+      parameters:
+        - in: path
+          name: unit
+          required: true
+          schema:
+            type: integer
+          description: "Unit ID"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: "اسم الوحدة"
+                  example: "سنتيمتر مربع"
+              example:
+                name: "سنتيمتر مربع"
+      responses:
+        '200':
+          description: Unit updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: تم تحديث بيانات الوحدة بنجاح
+                  status_code:
+                    type: integer
+                    example: 200
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: اسم الوحدة مسجل مسبقاً
+                  status_code:
+                    type: integer
+                    example: 422
+        '404':
+          description: Unit not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Unit not found
+                  status_code:
+                    type: integer
+                    example: 404
+    delete:
+      tags:
+        - Units
+      summary: Delete a unit
+      description: Delete a unit by ID
+      operationId: destroyUnit
+      parameters:
+        - in: path
+          name: unit
+          required: true
+          schema:
+            type: integer
+          description: "Unit ID"
+      responses:
+        '200':
+          description: Unit deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: تم حذف الوحدة بنجاح
+                  status_code:
+                    type: integer
+                    example: 200
+        '404':
+          description: Unit not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Unit not found
+                  status_code:
+                    type: integer
+                    example: 404
+  /unit/search:
+    get:
+      tags:
+        - Units
+      summary: Search for units
+      description: Returns a paginated list of units based on search keyword.
+      operationId: searchUnits
+      parameters:
+        - in: query
+          name: cursor
+          schema:
+            type: string
+          required: false
+          description: "Cursor for pagination, use to get the next set of results"
+        - in: query
+          name: keyword
+          schema:
+            type: string
+          required: true
+          description: "search keyword"
+      responses:
+        '200':
+          description: List of units retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      units:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              example: 3
+                            name:
+                              type: string
+                              example: "سنتيمتر"
+                      nextPageUrl:
+                        type: string
+                        nullable: true
+                        example: null
+                      previousPageUrl:
+                        type: string
+                        nullable: true
+                        example: null
+                  message:
+                    type: string
+                    example: "تم الحصول على نتائج البحث بنجاح"
+                  status_code:
+                    type: integer
+                    example: 200
+

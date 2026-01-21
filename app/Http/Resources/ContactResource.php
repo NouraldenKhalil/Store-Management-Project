@@ -17,7 +17,6 @@ class ContactResource extends JsonResource
     public function toArray(Request $request): array
     {
         $data = $this->resource->toArray();
-        $data['debts_value'] = $this->debts_value();
         if (isset($data['created_at'])) {
             $data['created_at'] = $this->getDateTime($this->created_at);
         }

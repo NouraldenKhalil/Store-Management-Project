@@ -8,7 +8,6 @@ use App\Http\Requests\Contact\StoreContactRequest;
 use App\Http\Requests\Contact\UpdateContactRequest;
 use App\Models\Contact;
 use App\Services\ContactService;
-use Illuminate\Http\Request;
 
 class ContactController extends Controller
 {

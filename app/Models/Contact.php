@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Contact extends Model
 {
     use HasFactory;
+    use SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -15,16 +17,11 @@ class Contact extends Model
         'phone_number',
         'address',
         'type',
+        'debts_value'
     ];
 
     public function bills()
     {
         return $this->hasMany(Bill::class);
-    }
-
-    public function debts_value()
-    {
-        $debts_value = $this->bills()->sum('total_value') - $this->bills()->sum('paid_value');
-        return round($debts_value, 2);
     }
 }

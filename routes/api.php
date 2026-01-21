@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UnitController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,4 +29,13 @@ Route::prefix('unit')->controller(UnitController::class)->group(function () {
     Route::post('/store', 'store');
     Route::post('/{unit}', 'update');
     Route::delete('/{unit}', 'destroy');
+});
+
+Route::prefix('product')->controller(ProductController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::get('/search', 'search');
+    Route::post('/store', 'store');
+    Route::get('/{product}', 'show');
+    Route::post('/{product}', 'update');
+    Route::delete('/{product}', 'destroy');
 });

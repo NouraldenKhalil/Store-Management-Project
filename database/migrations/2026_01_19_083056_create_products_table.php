@@ -17,7 +17,7 @@ return new class extends Migration
             $table->id();
             $table->string('name', 50);
             $table->text('description')->nullable();
-            $table->string('image', 50)->nullable();
+            $table->string('image', 255)->nullable();
             $table->double('quantity');
             $table->double('price');
             $table->foreignIdFor(Category::class)->constrained()->cascadeOnUpdate();

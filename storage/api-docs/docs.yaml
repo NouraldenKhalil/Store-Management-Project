@@ -1081,3 +1081,504 @@ paths:
                     type: integer
                     example: 200
 
+  /product:
+    get:
+      tags:
+        - Products
+      summary: Get paginated products
+      description: Returns a paginated list of all products.
+      operationId: getProducts
+      parameters:
+        - in: query
+          name: cursor
+          schema:
+            type: string
+          required: false
+          description: "Cursor for pagination, use to get the next set of results"
+        - in: query
+          name: category_id
+          schema:
+            type: number
+          required: false
+          description: "category of product"
+
+      responses:
+        '200':
+          description: List of products retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      products:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              example: 28
+                            name:
+                              type: string
+                              example: "دهان"
+                      nextPageUrl:
+                        type: string
+                        nullable: true
+                        example: "http://127.0.0.1:8000/api/product?category_id=%D9%85%D9%88%D8%B1%D8%AF&cursor=eyJuYW1lIjoiXHUwNjM0XHUwNjI3XHUwNjQzXHUwNjMxIFx1MDY0NVx1MDY0OFx1MDY0MVx1MDY0MiIsIl9wb2ludHNUb05leHRJdGVtcyI6dHJ1ZX0"
+                      previousPageUrl:
+                        type: string
+                        nullable: true
+                        example: null
+                  message:
+                    type: string
+                    example: "تم الحصول على البيانات بنجاح"
+                  status_code:
+                    type: integer
+                    example: 200
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: category_id not found
+                  status_code:
+                    type: integer
+                    example: 422
+
+  /product/search:
+    get:
+      tags:
+        - Products
+      summary: Search for products
+      description: Returns a paginated list of products.
+      operationId: searchProducts
+      parameters:
+        - in: query
+          name: cursor
+          schema:
+            type: string
+          required: false
+          description: "Cursor for pagination, use to get the next set of results"
+        - in: query
+          name: category_id
+          schema:
+            type: number
+          required: false
+          description: "category of product"
+        - in: query
+          name: keyword
+          schema:
+            type: string
+          required: true
+          description: "search keyword"
+
+      responses:
+        '200':
+          description: List of products retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      products:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              example: 28
+                            name:
+                              type: string
+                              example: "دهان"
+                      nextPageUrl:
+                        type: string
+                        nullable: true
+                        example: "http://127.0.0.1:8000/api/product?category_id=%D9%85%D9%88%D8%B1%D8%AF&cursor=eyJuYW1lIjoiXHUwNjM0XHUwNjI3XHUwNjQzXHUwNjMxIFx1MDY0NVx1MDY0OFx1MDY0MVx1MDY0MiIsIl9wb2ludHNUb05leHRJdGVtcyI6dHJ1ZX0"
+                      previousPageUrl:
+                        type: string
+                        nullable: true
+                        example: null
+                  message:
+                    type: string
+                    example: "تم الحصول على نتائج البحث بنجاح"
+                  status_code:
+                    type: integer
+                    example: 200
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: category_id not found
+                  status_code:
+                    type: integer
+                    example: 422
+  /product/store:
+    post:
+      tags:
+        - Products
+      summary: Create a new product
+      description: Create a new product with the provided information
+      operationId: storeProduct
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - name
+                - price
+                - quantity
+                - category_id
+                - unit_id
+              properties:
+                name:
+                  type: string
+                  description: "اسم المنتج"
+                  example: "ورق نسخ"
+                description:
+                  type: string
+                  nullable: true
+                  description: "وصف المنتج"
+                  example: "صنع محلي"
+                price:
+                  type: number
+                  format: float
+                  description: "سعر المنتج"
+                  example: 66.44
+                quantity:
+                  type: number
+                  format: float
+                  description: "الكمية المتوفرة"
+                  example: 404.08
+                image:
+                  type: string
+                  format: binary
+                  description: "صورة المنتج"
+                category_id:
+                  type: integer
+                  description: "معرف الفئة"
+                  example: 12
+                unit_id:
+                  type: integer
+                  description: "معرف الوحدة"
+                  example: 3
+      responses:
+        '201':
+          description: Product created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: تم إضافة المنتج بنجاح
+                  status_code:
+                    type: integer
+                    example: 201
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: حقل السعر مطلوب
+                  status_code:
+                    type: integer
+                    example: 422
+  /product/{product}:
+    get:
+      tags:
+        - Products
+      summary: Get product details
+      description: Retrieve detailed information about a specific product
+      operationId: showProduct
+      parameters:
+        - in: path
+          name: product
+          required: true
+          schema:
+            type: integer
+          description: "Product ID"
+      responses:
+        '200':
+          description: Product details retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      product:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            example: 2
+                          name:
+                            type: string
+                            example: "ورق نسخ"
+                          description:
+                            type: string
+                            example: "صنع محلي"
+                          image:
+                            type: string
+                            format: uri
+                            example: "http://127.0.0.1:8000/storage/product_images/product3.jpg"
+                          quantity:
+                            type: number
+                            format: float
+                            example: 404.08
+                          price:
+                            type: number
+                            format: float
+                            example: 66.44
+                          category_id:
+                            type: integer
+                            example: 12
+                          unit_id:
+                            type: integer
+                            example: 3
+                          created_at:
+                            type: string
+                            format: date-time
+                            example: "2026-01-21 14:00:01"
+                          updated_at:
+                            type: string
+                            format: date-time
+                            example: "2026-01-21 14:00:01"
+                          deleted_at:
+                            type: string
+                            nullable: true
+                            format: date-time
+                            example: null
+                          category:
+                            type: object
+                            properties:
+                              id:
+                                type: integer
+                                example: 12
+                              name:
+                                type: string
+                                example: "ملابس أطفال"
+                          unit:
+                            type: object
+                            properties:
+                              id:
+                                type: integer
+                                example: 3
+                              name:
+                                type: string
+                                example: "سنتيمتر"
+                  message:
+                    type: string
+                    example: "تم الحصول على تفاصيل المنتج بنجاح"
+                  status_code:
+                    type: integer
+                    example: 200
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Product not found
+                  status_code:
+                    type: integer
+                    example: 404
+
+    post:
+      tags:
+        - Products
+      summary: Update an existing product
+      description: Update product information by ID
+      operationId: updateProduct
+      parameters:
+        - in: path
+          name: product
+          required: true
+          schema:
+            type: integer
+          description: "Product ID"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: "اسم المنتج"
+                  example: "ورق نسخ فاخر"
+                description:
+                  type: string
+                  description: "وصف المنتج"
+                  example: "صنع محلي عالي الجودة"
+                price:
+                  type: number
+                  format: float
+                  description: "سعر المنتج"
+                  example: 75.50
+                quantity:
+                  type: number
+                  format: float
+                  description: "الكمية المتوفرة"
+                  example: 450.25
+                image:
+                  type: string
+                  format: binary
+                  description: "صورة المنتج"
+                category_id:
+                  type: integer
+                  description: "معرف الفئة"
+                  example: 12
+                unit_id:
+                  type: integer
+                  description: "معرف الوحدة"
+                  example: 3
+      responses:
+        '200':
+          description: Product updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: تم تحديث بيانات المنتج بنجاح
+                  status_code:
+                    type: integer
+                    example: 200
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: حقل السعر يجب أن يكون رقمياً
+                  status_code:
+                    type: integer
+                    example: 422
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Product not found
+                  status_code:
+                    type: integer
+                    example: 404
+
+    delete:
+      tags:
+        - Products
+      summary: Delete an existing product
+      description: Delete product information by ID
+      operationId: deleteProduct
+      parameters:
+        - in: path
+          name: product
+          required: true
+          schema:
+            type: integer
+          description: "Product ID"
+      responses:
+        '200':
+          description: Product deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: تم حذف المنتج بنجاح
+                  status_code:
+                    type: integer
+                    example: 200
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Product not found
+                  status_code:
+                    type: integer
+                    example: 404

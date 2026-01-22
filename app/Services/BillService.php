@@ -46,4 +46,11 @@ class BillService
         ];
         return $this->sendResponse($data, 'تم الحصول على تفاصيل الفاتورة');
     }
+
+    public function storeBill(array $inputs) {
+        $this->billRepository->create($inputs);
+        return $this->sendResponse([], 'تم إضافة الفاتورة بنجاح', 201);
+    }
+
+
 }

@@ -7,6 +7,10 @@ use App\Models\Contact;
 
 class ContactRepository
 {
+    public function find(int $contact_id): Contact
+    {
+        return Contact::find($contact_id);
+    }
 
     public function create(array $data)
     {
@@ -16,6 +20,11 @@ class ContactRepository
     public function update(array $data, Contact $contact)
     {
         return $contact->update($data);
+    }
+
+    public function update_debts_value(float $value, Contact $contact) {
+        $new_debts = $contact->debts_value + $value;
+        return $contact->update(['debts_value' => $new_debts]);
     }
 
     public function delete(Contact $contact)

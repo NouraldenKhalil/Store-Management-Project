@@ -2,16 +2,18 @@
 
 namespace App\Http\Requests\Bill;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\enums\BillType;
+use App\Http\Requests\BaseRequest;
+use Illuminate\Validation\Rule;
 
-class StoreBillRequest extends FormRequest
+class StoreBillRequest extends BaseRequest
 {
     /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -22,7 +24,18 @@ class StoreBillRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'type' => ['required', Rule::in(BillType::values())],
+            'contact_id' => [
+                'required_if:type,' . !BillType::PUBLIC_CUSTOMER->value,
+                Rule::requiredIf(function () {
+                    return request()->type !== BillType::PUBLIC_CUSTOMER->value;
+                }),
+                'exists:contacts,id'
+            ],
+            'items' => 'required|array',
+            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.quantity' => 'required|numeric',
+            'items.*.price' => 'required|numeric',
         ];
     }
 }

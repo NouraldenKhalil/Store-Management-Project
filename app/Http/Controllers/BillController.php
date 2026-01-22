@@ -21,10 +21,10 @@ class BillController extends Controller
         return $this->billService->getBills($request->validated());
     }
 
-//    public function store(StoreBillRequest $request) {
-//        return $this->billService->storeBill($request->validated());
-//    }
-//
+    public function store(StoreBillRequest $request) {
+        return $this->billService->storeBill($request->validated());
+    }
+
     public function show(Bill $bill) {
         return $this->billService->getBill($bill);
     }

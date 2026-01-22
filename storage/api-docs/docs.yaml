@@ -1832,3 +1832,98 @@ paths:
                   status_code:
                     type: integer
                     example: 404
+
+  /bill/store:
+    post:
+      tags:
+        - Bills
+      summary: Create a new bill
+      description: Create a new bill with items. Contact ID is required for all types except public customer
+      operationId: storeBill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - type
+                - items
+              properties:
+                type:
+                  type: string
+                  enum: [ "مورد", "زبون عام", "زبون خاص" ]
+                  description: "نوع الفاتورة"
+                  example: "زبون خاص"
+                contact_id:
+                  type: integer
+                  nullable: true
+                  description: "معرف جهة الاتصال (مطلوب لجميع الأنواع ما عدا 'زبون عام')"
+                  example: 7
+                items:
+                  type: array
+                  description: "عناصر الفاتورة"
+                  items:
+                    type: object
+                    required:
+                      - product_id
+                      - quantity
+                      - price
+                    properties:
+                      product_id:
+                        type: integer
+                        description: "معرف المنتج"
+                        example: 7
+                      quantity:
+                        type: number
+                        format: float
+                        description: "الكمية"
+                        example: 24.14
+                      price:
+                        type: number
+                        format: float
+                        description: "السعر"
+                        example: 45.11
+              example:
+                type: "زبون خاص"
+                contact_id: 7
+                items:
+                  - product_id: 7
+                    quantity: 24.14
+                    price: 45.11
+                  - product_id: 8
+                    quantity: 10
+                    price: 100
+      responses:
+        '201':
+          description: Bill created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: تم إضافة الفاتورة بنجاح
+                  status_code:
+                    type: integer
+                    example: 201
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: حقل معرف جهة الاتصال مطلوب لهذا النوع من الفواتير
+                  status_code:
+                    type: integer
+                    example: 422

@@ -23,7 +23,7 @@ class UnitRepository
     {
         return Unit::query()
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage, ['id', 'name'])
+            ->cursorPaginate($numberPerPage)
             ->withQueryString();
     }
 
@@ -32,7 +32,7 @@ class UnitRepository
         return Unit::query()
             ->where('name', 'like', $keyword . '%')
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage, ['id', 'name'])
+            ->cursorPaginate($numberPerPage)
             ->withQueryString();
     }
 }

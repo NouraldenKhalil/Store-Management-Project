@@ -23,7 +23,7 @@ class CategoryRepository
     {
         return Category::query()
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage, ['id', 'name'])
+            ->cursorPaginate($numberPerPage)
             ->withQueryString();
     }
 
@@ -32,7 +32,7 @@ class CategoryRepository
         return Category::query()
             ->where('name', 'like', $keyword . '%')
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage, ['id', 'name'])
+            ->cursorPaginate($numberPerPage)
             ->withQueryString();
     }
 }

@@ -11,57 +11,46 @@ class ProductRepository
 
     public function create(array $data)
     {
-        if(isset($data['image'])){
-            $data['image'] = $this->uploadImage('product',$data['image']);
+        if (isset($data['image'])) {
+            $data['image'] = $this->uploadImage('product', $data['image']);
         }
         return Product::create($data);
     }
 
-    public function update(array $data, Product $product) {
-        if(isset($data['image'])){
+    public function update(array $data, Product $product)
+    {
+        if (isset($data['image'])) {
             $data['image'] = $this->updateImage('product', $product, $data['image'], 'image');
         }
         return $product->update($data);
     }
 
-    public function delete(Product $product) {
+    public function delete(Product $product)
+    {
         $this->deleteImages([$product->image]);
         return $product->delete();
     }
 
-    public function getPaginatedFilteredData(int $category_id, $numberPerPage = 10)
+    public function getPaginatedData($category_id, $numberPerPage = 10)
     {
-        return Product::query()
-            ->where('category_id', $category_id)
-            ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage, ['id', 'name'])
+        $query = Product::with(['category', 'unit']);
+        if ($category_id != null) {
+            $query->where('category_id', $category_id);
+        }
+        return $query->orderBy('name', 'asc')
+            ->cursorPaginate($numberPerPage)
             ->withQueryString();
     }
 
-    public function getPaginatedData($numberPerPage = 10)
+    public function search($category_id, string $keyword, $numberPerPage = 10)
     {
-        return Product::query()
+        $query = Product::with(['category', 'unit']);
+        if ($category_id != null) {
+            $query->where('category_id', $category_id);
+        }
+        return $query->where('name', 'like', $keyword . '%')
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage, ['id', 'name'])
-            ->withQueryString();
-    }
-
-    public function searchWithFilter(int $category_id, string $keyword, $numberPerPage = 10)
-    {
-        return Product::query()
-            ->where('category_id', $category_id)
-            ->where('name', 'like', $keyword . '%')
-            ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage, ['id', 'name'])
-            ->withQueryString();
-    }
-
-    public function search(string $keyword, $numberPerPage = 10)
-    {
-        return Product::query()
-            ->where('name', 'like', $keyword . '%')
-            ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage, ['id', 'name'])
+            ->cursorPaginate($numberPerPage)
             ->withQueryString();
     }
 }

@@ -55,8 +55,34 @@ class UnitFactory extends Factory
             'علبة صفيح'
         ];
 
+        $symbols = [
+            '@',
+            '#',
+            '$',
+            '%',
+            '^',
+            '&',
+            '*',
+            '(',
+            ')',
+            '-',
+            '_',
+            '=',
+            '+',
+            '}',
+            '{',
+            '?',
+            '<',
+            '>',
+            '[',
+            ']',
+            '/',
+            '|',
+        ];
+
         return [
             'name' => $this->faker->unique()->randomElement($arabicUnits),
+            'symbol' => $this->faker->unique()->randomElement($symbols),
         ];
     }
 }

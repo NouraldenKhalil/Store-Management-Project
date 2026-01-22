@@ -1582,3 +1582,253 @@ paths:
                   status_code:
                     type: integer
                     example: 404
+
+  /bill:
+    get:
+      tags:
+        - Bills
+      summary: Get paginated bills
+      description: Returns a paginated list of bills with optional filters
+      operationId: getBills
+      parameters:
+        - in: query
+          name: cursor
+          schema:
+            type: string
+          required: false
+          description: "Cursor for pagination, use to get the next set of results"
+        - in: query
+          name: type
+          schema:
+            type: string
+            enum: [ "مورد", "زبون عام", "زبون خاص" ]
+          required: false
+          description: "نوع الفاتورة"
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [ "تم الدفع", "لم يتم الدفع", "مدفوع جزئياً" ]
+          required: false
+          description: "حالة الدفع"
+        - in: query
+          name: created_at_from
+          schema:
+            type: string
+            format: date
+          required: false
+          description: "تاريخ البدء (من)"
+        - in: query
+          name: created_at_to
+          schema:
+            type: string
+            format: date
+          required: false
+          description: "تاريخ الانتهاء (إلى)"
+      responses:
+        '200':
+          description: List of bills retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      bills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              example: 20
+                            contact_id:
+                              type: integer
+                              example: 4
+                            type:
+                              type: string
+                              example: "مورد"
+                            total_value:
+                              type: number
+                              format: float
+                              example: 9194.47
+                            paid_value:
+                              type: number
+                              format: float
+                              example: 9194.47
+                            status:
+                              type: string
+                              example: "تم الدفع"
+                            contact:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                  example: 4
+                                name:
+                                  type: string
+                                  example: "واصف صباح"
+                      nextPageUrl:
+                        type: string
+                        nullable: true
+                        example: "http://127.0.0.1:8000/api/bill?cursor=eyJjcmVhdGVkX2F0IjpudWxsLCJfcG9pbnRzVG9OZXh0SXRlbXMiOnRydWV9"
+                      previousPageUrl:
+                        type: string
+                        nullable: true
+                        example: null
+                  message:
+                    type: string
+                    example: "تم الحصول على البيانات بنجاح"
+                  status_code:
+                    type: integer
+                    example: 200
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: نوع الفاتورة غير صالح
+                  status_code:
+                    type: integer
+                    example: 422
+
+  /bill/{bill}:
+    get:
+      tags:
+        - Bills
+      summary: Get bill details
+      description: Retrieve detailed information about a specific bill including items and contact
+      operationId: showBill
+      parameters:
+        - in: path
+          name: bill
+          required: true
+          schema:
+            type: integer
+          description: "Bill ID"
+      responses:
+        '200':
+          description: Bill details retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      bill:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            example: 2
+                          contact_id:
+                            type: integer
+                            example: 7
+                          type:
+                            type: string
+                            example: "زبون خاص"
+                          total_value:
+                            type: number
+                            format: float
+                            example: 8490.85
+                          paid_value:
+                            type: number
+                            format: float
+                            example: 0
+                          status:
+                            type: string
+                            example: "لم يتم الدفع"
+                          created_at:
+                            type: string
+                            format: date-time
+                            example: "2026-01-21 15:51:44"
+                          updated_at:
+                            type: string
+                            format: date-time
+                            example: "2026-01-21 15:51:44"
+                          contact:
+                            type: object
+                            properties:
+                              id:
+                                type: integer
+                                example: 7
+                              name:
+                                type: string
+                                example: "حاتم زياد"
+                              store_name:
+                                type: string
+                                nullable: true
+                                example: null
+                              phone_number:
+                                type: string
+                                example: "0934331710"
+                          bill_items:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                  example: 27
+                                bill_id:
+                                  type: integer
+                                  example: 2
+                                product_id:
+                                  type: integer
+                                  example: 7
+                                quantity:
+                                  type: number
+                                  format: float
+                                  example: 24.14
+                                price:
+                                  type: number
+                                  format: float
+                                  example: 45.11
+                                product:
+                                  type: object
+                                  properties:
+                                    id:
+                                      type: integer
+                                      example: 7
+                                    name:
+                                      type: string
+                                      example: "ممحاة"
+                  message:
+                    type: string
+                    example: "تم الحصول على تفاصيل الفاتورة"
+                  status_code:
+                    type: integer
+                    example: 200
+        '404':
+          description: Bill not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Bill not found
+                  status_code:
+                    type: integer
+                    example: 404

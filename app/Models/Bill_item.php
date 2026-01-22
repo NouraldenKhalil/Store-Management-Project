@@ -16,5 +16,7 @@ class Bill_item extends Model
         'price',
     ];
 
-
+    public function product() {
+        return $this->belongsTo(Product::class);
+    }
 }

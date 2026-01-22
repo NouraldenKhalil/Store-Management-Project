@@ -2,11 +2,13 @@
 
 namespace App\Http\Resources;
 
+use App\Traits\DateTimeTrait;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class UnitResource extends JsonResource
 {
+    use DateTimeTrait;
     /**
      * Transform the resource into an array.
      *
@@ -14,6 +16,13 @@ class UnitResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return $this->resource->toArray($request);
+        $data = $this->resource->toArray($request);
+        if (isset($data['created_at'])) {
+            $data['created_at'] = $this->getDateTime($this->created_at);
+        }
+        if (isset($data['updated_at'])) {
+            $data['updated_at'] = $this->getDateTime($this->updated_at);
+        }
+        return $data;
     }
 }

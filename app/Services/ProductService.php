@@ -10,19 +10,17 @@ use App\Traits\ApiResponseTrait;
 class ProductService
 {
     use ApiResponseTrait;
+
     private ProductRepository $productRepository;
 
-    public function __construct(ProductRepository $productRepository){
+    public function __construct(ProductRepository $productRepository)
+    {
         $this->productRepository = $productRepository;
     }
 
     public function getProducts(array $inputs)
     {
-        if (isset($inputs['category_id'])) {
-            $paginatedData = $this->productRepository->getPaginatedFilteredData($inputs['category_id']);
-        } else {
-            $paginatedData = $this->productRepository->getPaginatedData();
-        }
+        $paginatedData = $this->productRepository->getPaginatedData(isset($inputs['category_id'])? $inputs['category_id'] : null);
         $data = [
             'products' => ProductResource::collection($paginatedData),
             'nextPageUrl' => $paginatedData->nextPageUrl(),
@@ -36,11 +34,7 @@ class ProductService
 
     public function searchProducts(array $inputs)
     {
-        if (isset($inputs['category_id'])) {
-            $paginatedResults = $this->productRepository->searchWithFilter($inputs['category_id'], $inputs['keyword']);
-        } else {
-            $paginatedResults = $this->productRepository->search($inputs['keyword']);
-        }
+        $paginatedResults = $this->productRepository->search(isset($inputs['category_id'])? $inputs['category_id'] : null, $inputs['keyword']);
         $data = [
             'products' => ProductResource::collection($paginatedResults),
             'nextPageUrl' => $paginatedResults->nextPageUrl(),
@@ -72,7 +66,7 @@ class ProductService
 
     public function getProduct(Product $product)
     {
-        $product = $product->load('category:id,name', 'unit:id,name');
+        $product = $product->load('category', 'unit');
         $data = [
             'product' => ProductResource::make($product),
         ];

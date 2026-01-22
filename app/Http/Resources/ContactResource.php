@@ -21,7 +21,7 @@ class ContactResource extends JsonResource
             $data['created_at'] = $this->getDateTime($this->created_at);
         }
         if (isset($data['updated_at'])) {
-            $data['updated_at'] = $this->getDateTime($this->created_at);
+            $data['updated_at'] = $this->getDateTime($this->updated_at);
         }
         return $data;
     }

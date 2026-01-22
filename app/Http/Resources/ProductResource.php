@@ -27,7 +27,7 @@ class ProductResource extends JsonResource
             $data['created_at'] = $this->getDateTime($this->created_at);
         }
         if (isset($data['updated_at'])) {
-            $data['updated_at'] = $this->getDateTime($this->created_at);
+            $data['updated_at'] = $this->getDateTime($this->updated_at);
         }
         $data['category'] = CategoryResource::make($this->whenLoaded('category'));
         $data['unit'] = UnitResource::make($this->whenLoaded('unit'));

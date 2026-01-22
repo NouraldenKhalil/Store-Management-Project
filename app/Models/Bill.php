@@ -16,4 +16,12 @@ class Bill extends Model
         'paid_value',
         'status',
     ];
+
+    public function contact() {
+        return $this->belongsTo(Contact::class);
+    }
+
+    public function bill_items() {
+        return $this->hasMany(Bill_item::class);
+    }
 }

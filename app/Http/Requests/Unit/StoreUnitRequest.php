@@ -24,6 +24,7 @@ class StoreUnitRequest extends BaseRequest
     {
         return [
             'name' => 'required|string|unique:units,name',
+            'symbol' => 'required|string|unique:units,symbol',
         ];
     }
 }

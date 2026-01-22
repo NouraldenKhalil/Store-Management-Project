@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BillController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ProductController;
@@ -38,4 +39,12 @@ Route::prefix('product')->controller(ProductController::class)->group(function (
     Route::get('/{product}', 'show');
     Route::post('/{product}', 'update');
     Route::delete('/{product}', 'destroy');
+});
+
+Route::prefix('bill')->controller(BillController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::post('/store', 'store');
+    Route::get('/{bill}', 'show');
+    Route::post('/{bill}', 'update');
+    Route::delete('/{bill}', 'destroy');
 });

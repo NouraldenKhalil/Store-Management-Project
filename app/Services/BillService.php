@@ -23,8 +23,6 @@ class BillService
         $paginatedData = $this->billRepository->getPaginatedData($inputs);
         $data = [
             'bills' => BillResource::collection($paginatedData),
-            'nextPageUrl' => $paginatedData->nextPageUrl(),
-            'previousPageUrl' => $paginatedData->previousPageUrl(),
         ];
         return $this->sendResponse(
             $data,

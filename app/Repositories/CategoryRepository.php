@@ -19,20 +19,18 @@ class CategoryRepository
         return $category->delete();
     }
 
-    public function getPaginatedData($numberPerPage = 10)
+    public function getAllCategories()
     {
         return Category::query()
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage)
-            ->withQueryString();
+            ->get();
     }
 
-    public function search(string $keyword, $numberPerPage = 10)
+    public function search(string $keyword)
     {
         return Category::query()
             ->where('name', 'like', $keyword . '%')
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage)
-            ->withQueryString();
+            ->get();
     }
 }

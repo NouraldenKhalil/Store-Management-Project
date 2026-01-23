@@ -15,12 +15,6 @@ paths:
       operationId: getContacts
       parameters:
         - in: query
-          name: cursor
-          schema:
-            type: string
-          required: false
-          description: "Cursor for pagination, use to get the next set of results"
-        - in: query
           name: type
           schema:
             type: string
@@ -63,14 +57,6 @@ paths:
                               type: number
                               format: float
                               example: 3003.32
-                      nextPageUrl:
-                        type: string
-                        nullable: true
-                        example: "http://127.0.0.1:8000/api/contact?type=%D9%85%D9%88%D8%B1%D8%AF&cursor=eyJuYW1lIjoiXHUwNjM0XHUwNjI3XHUwNjQzXHUwNjMxIFx1MDY0NVx1MDY0OFx1MDY0MVx1MDY0MiIsIl9wb2ludHNUb05leHRJdGVtcyI6dHJ1ZX0"
-                      previousPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
                   message:
                     type: string
                     example: "تم الحصول على البيانات بنجاح"
@@ -172,12 +158,6 @@ paths:
           schema:
             type: integer
           description: "Contact ID"
-        - in: query
-          name: cursor
-          schema:
-            type: string
-          required: false
-          description: "Cursor for pagination, use to get the next set of results"
       responses:
         '200':
           description: Contact details retrieved successfully
@@ -241,25 +221,10 @@ paths:
                               type: number
                               format: float
                               example: 720.53
-                            paid_value:
-                              type: number
-                              format: float
-                              example: 0
-                            status:
-                              type: string
-                              example: "لم يتم الدفع"
                             created_at:
                               type: string
                               format: date-time
                               example: "2026-01-19 13:33:50"
-                      nextPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
-                      previousPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
                   message:
                     type: string
                     example: "تم الحصول على بيانات العميل بنجاح"
@@ -429,12 +394,6 @@ paths:
       operationId: searchContacts
       parameters:
         - in: query
-          name: cursor
-          schema:
-            type: string
-          required: false
-          description: "Cursor for pagination, use to get the next set of results"
-        - in: query
           name: type
           schema:
             type: string
@@ -483,14 +442,6 @@ paths:
                               type: number
                               format: float
                               example: 3003.32
-                      nextPageUrl:
-                        type: string
-                        nullable: true
-                        example: "http://127.0.0.1:8000/api/contact?type=%D9%85%D9%88%D8%B1%D8%AF&cursor=eyJuYW1lIjoiXHUwNjM0XHUwNjI3XHUwNjQzXHUwNjMxIFx1MDY0NVx1MDY0OFx1MDY0MVx1MDY0MiIsIl9wb2ludHNUb05leHRJdGVtcyI6dHJ1ZX0"
-                      previousPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
                   message:
                     type: string
                     example: "تم الحصول على نتائج البحث بنجاح"
@@ -504,13 +455,6 @@ paths:
       summary: Get paginated categories
       description: Returns a paginated list of all categories.
       operationId: getCategories
-      parameters:
-        - in: query
-          name: cursor
-          schema:
-            type: string
-          required: false
-          description: "Cursor for pagination, use to get the next set of results"
       responses:
         '200':
           description: List of categories retrieved successfully.
@@ -536,14 +480,6 @@ paths:
                             name:
                               type: string
                               example: "أجهزة لوحية"
-                      nextPageUrl:
-                        type: string
-                        nullable: true
-                        example: "http://127.0.0.1:8000/api/category?cursor=eyJuYW1lIjoiXHUwNjMzXHUwNjJhXHUwNjI3XHUwNjI2XHUwNjMxIiwiX3BvaW50c1RvTmV4dEl0ZW1zIjp0cnVlfQ"
-                      previousPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
                   message:
                     type: string
                     example: "تم الحصول على البيانات بنجاح"
@@ -740,12 +676,6 @@ paths:
       operationId: searchCategories
       parameters:
         - in: query
-          name: cursor
-          schema:
-            type: string
-          required: false
-          description: "Cursor for pagination, use to get the next set of results"
-        - in: query
           name: keyword
           schema:
             type: string
@@ -776,14 +706,6 @@ paths:
                             name:
                               type: string
                               example: "أجهزة لوحية"
-                      nextPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
-                      previousPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
                   message:
                     type: string
                     example: "تم الحصول على نتائج البحث بنجاح"
@@ -797,13 +719,6 @@ paths:
       summary: Get paginated units
       description: Returns a paginated list of all units.
       operationId: getUnits
-      parameters:
-        - in: query
-          name: cursor
-          schema:
-            type: string
-          required: false
-          description: "Cursor for pagination, use to get the next set of results"
       responses:
         '200':
           description: List of units retrieved successfully.
@@ -829,14 +744,6 @@ paths:
                             name:
                               type: string
                               example: "سنتيمتر"
-                      nextPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
-                      previousPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
                   message:
                     type: string
                     example: "تم الحصول على البيانات بنجاح"
@@ -1030,12 +937,6 @@ paths:
       operationId: searchUnits
       parameters:
         - in: query
-          name: cursor
-          schema:
-            type: string
-          required: false
-          description: "Cursor for pagination, use to get the next set of results"
-        - in: query
           name: keyword
           schema:
             type: string
@@ -1066,14 +967,6 @@ paths:
                             name:
                               type: string
                               example: "سنتيمتر"
-                      nextPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
-                      previousPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
                   message:
                     type: string
                     example: "تم الحصول على نتائج البحث بنجاح"
@@ -1089,12 +982,6 @@ paths:
       description: Returns a paginated list of all products.
       operationId: getProducts
       parameters:
-        - in: query
-          name: cursor
-          schema:
-            type: string
-          required: false
-          description: "Cursor for pagination, use to get the next set of results"
         - in: query
           name: category_id
           schema:
@@ -1127,14 +1014,6 @@ paths:
                             name:
                               type: string
                               example: "دهان"
-                      nextPageUrl:
-                        type: string
-                        nullable: true
-                        example: "http://127.0.0.1:8000/api/product?category_id=%D9%85%D9%88%D8%B1%D8%AF&cursor=eyJuYW1lIjoiXHUwNjM0XHUwNjI3XHUwNjQzXHUwNjMxIFx1MDY0NVx1MDY0OFx1MDY0MVx1MDY0MiIsIl9wb2ludHNUb05leHRJdGVtcyI6dHJ1ZX0"
-                      previousPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
                   message:
                     type: string
                     example: "تم الحصول على البيانات بنجاح"
@@ -1167,12 +1046,6 @@ paths:
       operationId: searchProducts
       parameters:
         - in: query
-          name: cursor
-          schema:
-            type: string
-          required: false
-          description: "Cursor for pagination, use to get the next set of results"
-        - in: query
           name: category_id
           schema:
             type: number
@@ -1210,14 +1083,6 @@ paths:
                             name:
                               type: string
                               example: "دهان"
-                      nextPageUrl:
-                        type: string
-                        nullable: true
-                        example: "http://127.0.0.1:8000/api/product?category_id=%D9%85%D9%88%D8%B1%D8%AF&cursor=eyJuYW1lIjoiXHUwNjM0XHUwNjI3XHUwNjQzXHUwNjMxIFx1MDY0NVx1MDY0OFx1MDY0MVx1MDY0MiIsIl9wb2ludHNUb05leHRJdGVtcyI6dHJ1ZX0"
-                      previousPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
                   message:
                     type: string
                     example: "تم الحصول على نتائج البحث بنجاح"
@@ -1592,25 +1457,12 @@ paths:
       operationId: getBills
       parameters:
         - in: query
-          name: cursor
-          schema:
-            type: string
-          required: false
-          description: "Cursor for pagination, use to get the next set of results"
-        - in: query
           name: type
           schema:
             type: string
             enum: [ "مورد", "زبون عام", "زبون خاص" ]
           required: false
           description: "نوع الفاتورة"
-        - in: query
-          name: status
-          schema:
-            type: string
-            enum: [ "تم الدفع", "لم يتم الدفع", "مدفوع جزئياً" ]
-          required: false
-          description: "حالة الدفع"
         - in: query
           name: created_at_from
           schema:
@@ -1657,13 +1509,6 @@ paths:
                               type: number
                               format: float
                               example: 9194.47
-                            paid_value:
-                              type: number
-                              format: float
-                              example: 9194.47
-                            status:
-                              type: string
-                              example: "تم الدفع"
                             contact:
                               type: object
                               properties:
@@ -1673,14 +1518,6 @@ paths:
                                 name:
                                   type: string
                                   example: "واصف صباح"
-                      nextPageUrl:
-                        type: string
-                        nullable: true
-                        example: "http://127.0.0.1:8000/api/bill?cursor=eyJjcmVhdGVkX2F0IjpudWxsLCJfcG9pbnRzVG9OZXh0SXRlbXMiOnRydWV9"
-                      previousPageUrl:
-                        type: string
-                        nullable: true
-                        example: null
                   message:
                     type: string
                     example: "تم الحصول على البيانات بنجاح"
@@ -1748,13 +1585,6 @@ paths:
                             type: number
                             format: float
                             example: 8490.85
-                          paid_value:
-                            type: number
-                            format: float
-                            example: 0
-                          status:
-                            type: string
-                            example: "لم يتم الدفع"
                           created_at:
                             type: string
                             format: date-time

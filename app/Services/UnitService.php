@@ -36,12 +36,10 @@ class UnitService
 
     public function getUnits()
     {
-        $paginatedData = $this->unitRepository->getPaginatedData();
+        $paginatedData = $this->unitRepository->getAllUnits();
 
         $data = [
             'units' => UnitResource::collection($paginatedData),
-            'nextPageUrl' => $paginatedData->nextPageUrl(),
-            'previousPageUrl' => $paginatedData->previousPageUrl(),
         ];
         return $this->sendResponse(
             $data,
@@ -55,8 +53,6 @@ class UnitService
 
         $data = [
             'units' => UnitResource::collection($paginatedResults),
-            'nextPageUrl' => $paginatedResults->nextPageUrl(),
-            'previousPageUrl' => $paginatedResults->previousPageUrl(),
         ];
         return $this->sendResponse(
             $data,

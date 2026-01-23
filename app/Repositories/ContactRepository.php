@@ -32,18 +32,16 @@ class ContactRepository
         return $contact->delete();
     }
 
-    public function getPaginatedData($type, $numberPerPage = 10)
+    public function getAllContacts($type)
     {
         $query = Contact::query();
         if ($type != null) {
             $query = $query->where('type', $type);
         }
-        return $query->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage)
-            ->withQueryString();
+        return $query->orderBy('name', 'asc')->get();
     }
 
-    public function search($type, string $keyword, $numberPerPage = 10)
+    public function search($type, string $keyword)
     {
         $search_fields = [
             'name',
@@ -57,7 +55,6 @@ class ContactRepository
         }
         return $query->whereAny($search_fields, 'like', $keyword . '%')
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage)
-            ->withQueryString();
+            ->get();
     }
 }

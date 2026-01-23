@@ -59,17 +59,13 @@ class BillRepository
         return $bill->delete();
     }
 
-    public function getPaginatedData(array $filters, $numberPerPage = 10)
+    public function getPaginatedData(array $filters)
     {
         $query = Bill::with(['contact'])
             ->orderBy('created_at', 'desc');
 
         if (!empty($filters['type'])) {
             $query->where('type', $filters['type']);
-        }
-
-        if (!empty($filters['status'])) {
-            $query->where('status', $filters['status']);
         }
 
         if (!empty($filters['created_at_from'])) {
@@ -80,7 +76,6 @@ class BillRepository
             $query->whereDate('created_at', '<=', $filters['created_at_to']);
         }
 
-        return $query->cursorPaginate($numberPerPage)
-            ->withQueryString();
+        return $query->get();
     }
 }

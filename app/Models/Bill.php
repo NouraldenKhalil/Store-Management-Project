@@ -13,8 +13,6 @@ class Bill extends Model
         'contact_id',
         'type',
         'total_value',
-        'paid_value',
-        'status',
     ];
 
     public function contact() {

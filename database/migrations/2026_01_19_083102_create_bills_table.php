@@ -19,8 +19,6 @@ return new class extends Migration
             $table->foreignIdFor(Contact::class)->nullable()->constrained()->cascadeOnUpdate();
             $table->enum('type', BillType::values());
             $table->double('total_value');
-            $table->double('paid_value')->default(0);
-            $table->enum('status', BillStatus::values())->default('لم يتم الدفع');
             $table->timestamps();
         });
     }

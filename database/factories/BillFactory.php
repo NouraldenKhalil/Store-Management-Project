@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\BillStatus;
 use App\Enums\BillType;
 use App\Models\Contact;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -21,40 +20,32 @@ class BillFactory extends Factory
     {
         $type = $this->faker->randomElement(BillType::cases());
 
-        // تحديد جهة الاتصال بناءً على نوع الفاتورة
         $contact = null;
-        if ($type === BillType::SUPPLIER) {
+
+        if ($type->value === 'مورد') {
             $contact = Contact::where('type', 'مورد')->inRandomOrder()->first();
         } else {
             $contact = Contact::where('type', 'زبون')->inRandomOrder()->first();
         }
 
+        if (!$contact) {
+            $contact = Contact::factory()->create([
+                'type' => $type->value === 'مورد' ? 'مورد' : 'زبون'
+            ]);
+        }
+
         $totalValue = $this->faker->randomFloat(2, 100, 10000);
 
-        $status = $this->faker->randomElement(BillStatus::cases());
-
-        $paidValue = match($status) {
-            BillStatus::PAID => $totalValue,
-            BillStatus::NOT_PAID => 0,
-            BillStatus::PARTIALLY_PAID => $this->faker->randomFloat(2, 1, $totalValue - 1),
-        };
-
-        if ($type === BillType::SUPPLIER) {
-            $contact->update(['debts_value' => $totalValue - $paidValue]);
+        if ($type->value === 'مورد') {
+            $contact->update(['debts_value' => $contact->debts_value + $totalValue]);
         } else {
-            $contact->update(['debts_value' => -($totalValue - $paidValue)]);
+            $contact->update(['debts_value' => $contact->debts_value - $totalValue]);
         }
 
         return [
             'contact_id' => $contact->id,
-            'type' => $type,
+            'type' => $type->value,
             'total_value' => $totalValue,
-            'paid_value' => $paidValue,
-            'status' => $status,
         ];
-    }
-
-    public function cal_debts($contact_id, $total_value, $paid_value, $type) {
-
     }
 }

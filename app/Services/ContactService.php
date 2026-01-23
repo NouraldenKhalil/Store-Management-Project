@@ -21,11 +21,9 @@ class ContactService
 
     public function getContacts(array $inputs)
     {
-        $paginatedData = $this->contactRepository->getPaginatedData(isset($inputs['type']) ? $inputs['type'] : null);
+        $paginatedData = $this->contactRepository->getAllContacts(isset($inputs['type']) ? $inputs['type'] : null);
         $data = [
             'contacts' => ContactResource::collection($paginatedData),
-            'nextPageUrl' => $paginatedData->nextPageUrl(),
-            'previousPageUrl' => $paginatedData->previousPageUrl(),
         ];
         return $this->sendResponse(
             $data,
@@ -38,8 +36,6 @@ class ContactService
         $paginatedResults = $this->contactRepository->search(isset($inputs['type']) ? $inputs['type'] : null, $inputs['keyword']);
         $data = [
             'contacts' => ContactResource::collection($paginatedResults),
-            'nextPageUrl' => $paginatedResults->nextPageUrl(),
-            'previousPageUrl' => $paginatedResults->previousPageUrl(),
         ];
         return $this->sendResponse(
             $data,
@@ -57,14 +53,11 @@ class ContactService
     {
         $bills = $contact->bills()
             ->orderBy('created_at', 'desc')
-            ->cursorPaginate(10)
-            ->withQueryString();
+            ->get();
 
         $data = [
             'contact' => ContactResource::make($contact),
             'bills' => BillResource::collection($bills),
-            'nextPageUrl' => $bills->nextPageUrl(),
-            'previousPageUrl' => $bills->previousPageUrl(),
         ];
         return $this->sendResponse(
             $data,

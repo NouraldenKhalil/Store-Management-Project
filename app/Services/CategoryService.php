@@ -38,12 +38,10 @@ class CategoryService
 
     public function getCategories()
     {
-        $paginatedData = $this->categoryRepository->getPaginatedData();
+        $paginatedData = $this->categoryRepository->getAllCategories();
 
         $data = [
             'categories' => CategoryResource::collection($paginatedData),
-            'nextPageUrl' => $paginatedData->nextPageUrl(),
-            'previousPageUrl' => $paginatedData->previousPageUrl(),
         ];
         return $this->sendResponse(
             $data,
@@ -57,8 +55,6 @@ class CategoryService
 
         $data = [
             'categories' => CategoryResource::collection($paginatedResults),
-            'nextPageUrl' => $paginatedResults->nextPageUrl(),
-            'previousPageUrl' => $paginatedResults->previousPageUrl(),
         ];
         return $this->sendResponse(
             $data,

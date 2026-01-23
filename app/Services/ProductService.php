@@ -23,8 +23,6 @@ class ProductService
         $paginatedData = $this->productRepository->getPaginatedData(isset($inputs['category_id'])? $inputs['category_id'] : null);
         $data = [
             'products' => ProductResource::collection($paginatedData),
-            'nextPageUrl' => $paginatedData->nextPageUrl(),
-            'previousPageUrl' => $paginatedData->previousPageUrl(),
         ];
         return $this->sendResponse(
             $data,
@@ -37,8 +35,6 @@ class ProductService
         $paginatedResults = $this->productRepository->search(isset($inputs['category_id'])? $inputs['category_id'] : null, $inputs['keyword']);
         $data = [
             'products' => ProductResource::collection($paginatedResults),
-            'nextPageUrl' => $paginatedResults->nextPageUrl(),
-            'previousPageUrl' => $paginatedResults->previousPageUrl(),
         ];
         return $this->sendResponse(
             $data,

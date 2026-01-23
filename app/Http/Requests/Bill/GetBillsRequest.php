@@ -28,7 +28,6 @@ class GetBillsRequest extends BaseRequest
     {
         return [
             'type' => ['sometimes', Rule::in(BillType::values())],
-            'status' => ['sometimes', Rule::in(BillStatus::values())],
             'created_at_from' => 'sometimes',
             'created_at_to' => 'sometimes',
         ];

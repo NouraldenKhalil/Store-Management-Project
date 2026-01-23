@@ -19,20 +19,18 @@ class UnitRepository
         return $unit->delete();
     }
 
-    public function getPaginatedData($numberPerPage = 10)
+    public function getAllUnits()
     {
         return Unit::query()
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage)
-            ->withQueryString();
+            ->get();
     }
 
-    public function search(string $keyword, $numberPerPage = 10)
+    public function search(string $keyword)
     {
         return Unit::query()
             ->where('name', 'like', $keyword . '%')
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage)
-            ->withQueryString();
+            ->get();
     }
 }

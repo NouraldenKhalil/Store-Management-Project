@@ -31,18 +31,17 @@ class ProductRepository
         return $product->delete();
     }
 
-    public function getPaginatedData($category_id, $numberPerPage = 10)
+    public function getPaginatedData($category_id)
     {
         $query = Product::with(['category', 'unit']);
         if ($category_id != null) {
             $query->where('category_id', $category_id);
         }
         return $query->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage)
-            ->withQueryString();
+            ->get();
     }
 
-    public function search($category_id, string $keyword, $numberPerPage = 10)
+    public function search($category_id, string $keyword)
     {
         $query = Product::with(['category', 'unit']);
         if ($category_id != null) {
@@ -50,7 +49,6 @@ class ProductRepository
         }
         return $query->where('name', 'like', $keyword . '%')
             ->orderBy('name', 'asc')
-            ->cursorPaginate($numberPerPage)
-            ->withQueryString();
+            ->get();
     }
 }

@@ -50,5 +50,10 @@ class BillService
         return $this->sendResponse([], 'تم إضافة الفاتورة بنجاح', 201);
     }
 
+    public function deleteBill(array $inputs, Bill $bill)
+    {
+        $this->billRepository->delete($inputs['money_recovery'], $bill);
+        return $this->sendResponse([], 'تم حذف الفاتورة بنجاح');
+    }
 
 }

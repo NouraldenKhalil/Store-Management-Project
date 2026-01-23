@@ -55,8 +55,21 @@ class BillRepository
         return $bill->update($data);
     }
 
-    public function delete(Bill $bill) {
-        return $bill->delete();
+    public function delete($money_recovery, Bill $bill) {
+        return DB::transaction(function () use ($bill, $money_recovery) {
+            $bill_value = $bill->total_value;
+            $contact_id = $bill->contact_id;
+            $bill->delete();
+            if ($money_recovery == 1 && $bill->type == BillType::SUPPLIER->value) {
+                $contactRepository = app(ContactRepository::class);
+                $contact = $contactRepository->find($contact_id);
+                $contactRepository->update_debts_value( -($bill_value), $contact);
+            } else if ($money_recovery == 1 && $bill->type == BillType::PRIVATE_CUSTOMER->value) {
+                $contactRepository = app(ContactRepository::class);
+                $contact = $contactRepository->find($contact_id);
+                $contactRepository->update_debts_value($bill_value, $contact);
+            }
+        });
     }
 
     public function getPaginatedData(array $filters)

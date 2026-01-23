@@ -1663,6 +1663,87 @@ paths:
                     type: integer
                     example: 404
 
+    delete:
+      tags:
+        - Bills
+      summary: Delete a bill
+      description: Delete a bill by ID with money recovery option
+      operationId: destroyBill
+      parameters:
+        - in: path
+          name: bill
+          required: true
+          schema:
+            type: integer
+          description: "Bill ID"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - money_recovery
+              properties:
+                money_recovery:
+                  type: integer
+                  enum: [ 0, 1 ]
+                  description: |
+                    خيار استرجاع الأموال:
+                    - 0: لا يسترجع الأموال
+                    - 1: يسترجع الأموال
+                  example: 0
+              example:
+                money_recovery: 0
+      responses:
+        '200':
+          description: Bill deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: تم حذف الفاتورة بنجاح
+                  status_code:
+                    type: integer
+                    example: 200
+        '404':
+          description: Bill not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Bill not found
+                  status_code:
+                    type: integer
+                    example: 404
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: حقل استرجاع الأموال مطلوب
+                  status_code:
+                    type: integer
+                    example: 422
   /bill/store:
     post:
       tags:

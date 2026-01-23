@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Bill\DeleteBillRequest;
 use App\Http\Requests\Bill\GetBillsRequest;
 use App\Http\Requests\Bill\StoreBillRequest;
 use App\Http\Requests\Bill\UpdateBillRequest;
@@ -28,12 +29,8 @@ class BillController extends Controller
     public function show(Bill $bill) {
         return $this->billService->getBill($bill);
     }
-//
-//    public function update(UpdateBillRequest $request, Bill $bill) {
-//        return $this->billService->updateBill($request->validated(), $bill);
-//    }
-//
-//    public function destroy(Bill $bill) {
-//        return $this->billService->deleteBill($bill);
-//    }
+
+    public function destroy(DeleteBillRequest $request, Bill $bill) {
+        return $this->billService->deleteBill($request->validated(), $bill);
+    }
 }

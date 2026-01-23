@@ -3,6 +3,7 @@
 use App\Http\Controllers\BillController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UnitController;
 use Illuminate\Support\Facades\Route;
@@ -47,4 +48,9 @@ Route::prefix('bill')->controller(BillController::class)->group(function () {
     Route::get('/{bill}', 'show');
     Route::post('/{bill}', 'update');
     Route::delete('/{bill}', 'destroy');
+});
+
+Route::prefix('payment')->controller(PaymentController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::post('/store', 'store');
 });

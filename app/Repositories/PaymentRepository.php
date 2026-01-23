@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Repositories;
+
+use App\enums\ContactType;
+use App\Models\Payment;
+use Illuminate\Support\Facades\DB;
+
+class PaymentRepository
+{
+    public function create(array $data){
+        return DB::transaction(function () use ($data) {
+            $payment = Payment::create($data);
+
+            $contact = $payment->contact;
+            if($contact->type == ContactType::CUSTOMER->value) {
+                $contactRepository = app(ContactRepository::class);
+                $contactRepository->update_debts_value( -($payment->value), $contact);
+            } else if ($contact->type == ContactType::SUPPLIER->value) {
+                $contactRepository = app(ContactRepository::class);
+                $contactRepository->update_debts_value($payment->value, $contact);
+            }
+            return $payment;
+        });
+    }
+
+    public function getAllPayments(array $filters) {
+        $query = Payment::with(['contact'])
+            ->orderBy('created_at', 'desc');
+
+        if (!empty($filters['contact_type'])) {
+            $query->whereHas('contact', function ($subQuery) use ($filters) {
+                $subQuery->where('type', $filters['contact_type']);
+            });
+        }
+
+        if (!empty($filters['created_at_from'])) {
+            $query->whereDate('created_at', '>=', $filters['created_at_from']);
+        }
+
+        if (!empty($filters['created_at_to'])) {
+            $query->whereDate('created_at', '<=', $filters['created_at_to']);
+        }
+
+        return $query->get();
+    }
+}

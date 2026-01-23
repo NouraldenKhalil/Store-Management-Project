@@ -17,7 +17,8 @@ class DatabaseSeeder extends Seeder
             UnitSeeder::class,
             ProductSeeder::class,
             BillSeeder::class,
-            BillItemSeeder::class
+            BillItemSeeder::class,
+            PaymentSeeder::class
         ]);
     }
 }

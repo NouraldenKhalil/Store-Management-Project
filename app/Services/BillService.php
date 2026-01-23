@@ -20,7 +20,7 @@ class BillService
 
     public function getBills(array $inputs)
     {
-        $paginatedData = $this->billRepository->getPaginatedData($inputs);
+        $paginatedData = $this->billRepository->getAllBills($inputs);
         $data = [
             'bills' => BillResource::collection($paginatedData),
         ];

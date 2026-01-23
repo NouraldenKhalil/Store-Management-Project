@@ -1838,3 +1838,155 @@ paths:
                   status_code:
                     type: integer
                     example: 422
+
+  /payment:
+    get:
+      tags:
+        - Payments
+      summary: Get Payments
+      description: Returns a list of payments with optional filters
+      operationId: getBills
+      parameters:
+        - in: query
+          name: contact_type
+          schema:
+            type: string
+            enum: [ "مورد", "زبون" ]
+          required: false
+          description: "نوع صاحب الدفعة"
+        - in: query
+          name: created_at_from
+          schema:
+            type: string
+            format: date
+          required: false
+          description: "تاريخ البدء (من)"
+        - in: query
+          name: created_at_to
+          schema:
+            type: string
+            format: date
+          required: false
+          description: "تاريخ الانتهاء (إلى)"
+      responses:
+        '200':
+          description: List of payments retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      bills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              example: 20
+                            contact_id:
+                              type: integer
+                              example: 4
+                            value:
+                              type: number
+                              format: float
+                              example: 9194.47
+                            contact:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                  example: 4
+                                name:
+                                  type: string
+                                  example: "واصف صباح"
+                  message:
+                    type: string
+                    example: "تم الحصول على البيانات بنجاح"
+                  status_code:
+                    type: integer
+                    example: 200
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: التاريخ غير صالح
+                  status_code:
+                    type: integer
+                    example: 422
+  /payment/store:
+    post:
+      tags:
+        - Payments
+      summary: Create a new payment
+      description: Create a new payment for a contact
+      operationId: storePayment
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - contact_id
+                - value
+              properties:
+                contact_id:
+                  type: integer
+                  description: "معرف جهة الاتصال"
+                  example: 7
+                value:
+                  type: number
+                  format: float
+                  description: "قيمة الدفعة"
+                  example: 5000.00
+              example:
+                contact_id: 7
+                value: 5000.00
+      responses:
+        '201':
+          description: Payment created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: تم إضافة الدفعة بنجاح
+                  status_code:
+                    type: integer
+                    example: 201
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: حقل قيمة الدفعة مطلوب
+                  status_code:
+                    type: integer
+                    example: 422

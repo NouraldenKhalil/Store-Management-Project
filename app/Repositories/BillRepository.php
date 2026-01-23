@@ -72,7 +72,7 @@ class BillRepository
         });
     }
 
-    public function getPaginatedData(array $filters)
+    public function getAllBills(array $filters)
     {
         $query = Bill::with(['contact'])
             ->orderBy('created_at', 'desc');

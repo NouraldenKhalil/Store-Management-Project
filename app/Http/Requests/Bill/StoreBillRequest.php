@@ -36,6 +36,11 @@ class StoreBillRequest extends BaseRequest
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.quantity' => 'required|numeric',
             'items.*.price' => 'required|numeric',
+            'created_at' => [
+                'required',
+                'date',
+                'date_format:Y-m-d H:i:s',
+            ],
         ];
     }
 }

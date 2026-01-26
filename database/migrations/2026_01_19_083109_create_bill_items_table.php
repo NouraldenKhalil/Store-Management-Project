@@ -17,7 +17,7 @@ return new class extends Migration
             $table->id();
             $table->foreignIdFor(Bill::class)->constrained()->cascadeOnUpdate()->cascadeOnDelete();
             $table->foreignIdFor(Product::class)->constrained()->cascadeOnUpdate();
-            $table->double('quantity');
+            $table->integer('quantity');
             $table->double('price');
             $table->timestamps();
         });

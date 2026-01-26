@@ -23,7 +23,7 @@ class Bill_itemFactory extends Factory
         $product = Product::inRandomOrder()->first();
 
         // تحديد الكمية والسعر بناءً على نوع الفاتورة
-        $quantity = $this->faker->randomFloat(2, 1, 50);
+        $quantity = $this->faker->randomNumber();
 
         // سعر المنتج مع هامش ربح أو خصم
         $basePrice = $product->price;

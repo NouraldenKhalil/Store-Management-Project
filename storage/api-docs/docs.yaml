@@ -1140,10 +1140,9 @@ paths:
                   description: "سعر المنتج"
                   example: 66.44
                 quantity:
-                  type: number
-                  format: float
+                  type: integer
                   description: "الكمية المتوفرة"
-                  example: 404.08
+                  example: 404
                 image:
                   type: string
                   format: binary
@@ -1234,9 +1233,8 @@ paths:
                             format: uri
                             example: "http://127.0.0.1:8000/storage/product_images/product3.jpg"
                           quantity:
-                            type: number
-                            format: float
-                            example: 404.08
+                            type: integer
+                            example: 404
                           price:
                             type: number
                             format: float
@@ -1335,10 +1333,9 @@ paths:
                   description: "سعر المنتج"
                   example: 75.50
                 quantity:
-                  type: number
-                  format: float
+                  type: integer
                   description: "الكمية المتوفرة"
-                  example: 450.25
+                  example: 450
                 image:
                   type: string
                   format: binary
@@ -1630,9 +1627,8 @@ paths:
                                   type: integer
                                   example: 7
                                 quantity:
-                                  type: number
-                                  format: float
-                                  example: 24.14
+                                  type: integer
+                                  example: 24
                                 price:
                                   type: number
                                   format: float
@@ -1766,6 +1762,7 @@ paths:
               required:
                 - type
                 - items
+                - created_at
               properties:
                 type:
                   type: string
@@ -1777,6 +1774,11 @@ paths:
                   nullable: true
                   description: "معرف جهة الاتصال (مطلوب لجميع الأنواع ما عدا 'زبون عام')"
                   example: 7
+                created_at:
+                  type: string
+                  format: date-time
+                  description: "تاريخ الإنشاء (يدوي)"
+                  example: "2024-01-15 14:30:00"
                 items:
                   type: array
                   description: "عناصر الفاتورة"
@@ -1792,10 +1794,9 @@ paths:
                         description: "معرف المنتج"
                         example: 7
                       quantity:
-                        type: number
-                        format: float
+                        type: integer
                         description: "الكمية"
-                        example: 24.14
+                        example: 24
                       price:
                         type: number
                         format: float
@@ -1806,7 +1807,7 @@ paths:
                 contact_id: 7
                 items:
                   - product_id: 7
-                    quantity: 24.14
+                    quantity: 24
                     price: 45.11
                   - product_id: 8
                     quantity: 10
@@ -1956,6 +1957,7 @@ paths:
               required:
                 - contact_id
                 - value
+                - created_at
               properties:
                 contact_id:
                   type: integer

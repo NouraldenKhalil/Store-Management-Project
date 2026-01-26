@@ -36,14 +36,15 @@ class BillRepository
             } else if ($bill->type == BillType::PRIVATE_CUSTOMER->value) {
                 $contactRepository = app(ContactRepository::class);
                 $contact = $contactRepository->find($data['contact_id']);
-                $contactRepository->update_debts_value( -($totalValue), $contact);
+                $contactRepository->update_debts_value(-($totalValue), $contact);
             }
 
             return $bill->load('bill_items');
         });
     }
 
-    private function calculateTotalValue(array $items) {
+    private function calculateTotalValue(array $items)
+    {
         $totalValue = 0;
         foreach ($items as $item) {
             $totalValue += $item['quantity'] * $item['price'];
@@ -51,11 +52,13 @@ class BillRepository
         return $totalValue;
     }
 
-    public function update(array $data, Bill $bill) {
+    public function update(array $data, Bill $bill)
+    {
         return $bill->update($data);
     }
 
-    public function delete($money_recovery, Bill $bill) {
+    public function delete($money_recovery, Bill $bill)
+    {
         return DB::transaction(function () use ($bill, $money_recovery) {
             $bill_value = $bill->total_value;
             $contact_id = $bill->contact_id;
@@ -63,7 +66,7 @@ class BillRepository
             if ($money_recovery == 1 && $bill->type == BillType::SUPPLIER->value) {
                 $contactRepository = app(ContactRepository::class);
                 $contact = $contactRepository->find($contact_id);
-                $contactRepository->update_debts_value( -($bill_value), $contact);
+                $contactRepository->update_debts_value(-($bill_value), $contact);
             } else if ($money_recovery == 1 && $bill->type == BillType::PRIVATE_CUSTOMER->value) {
                 $contactRepository = app(ContactRepository::class);
                 $contact = $contactRepository->find($contact_id);
@@ -74,8 +77,15 @@ class BillRepository
 
     public function getAllBills(array $filters)
     {
-        $query = Bill::with(['contact'])
-            ->orderBy('created_at', 'desc');
+        if (!empty($filters['contact_id'])) {
+            $contact = app(ContactRepository::class)->find($filters['contact_id']);
+            $query = $contact->bills()
+                ->with(['contact'])
+                ->orderBy('created_at', 'desc');;
+        } else {
+            $query = Bill::with(['contact'])
+                ->orderBy('created_at', 'desc');
+        }
 
         if (!empty($filters['type'])) {
             $query->where('type', $filters['type']);

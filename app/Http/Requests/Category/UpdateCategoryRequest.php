@@ -4,6 +4,7 @@ namespace App\Http\Requests\Category;
 
 use App\Http\Requests\BaseRequest;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateCategoryRequest extends BaseRequest
 {
@@ -23,7 +24,7 @@ class UpdateCategoryRequest extends BaseRequest
     public function rules(): array
     {
         return [
-            'name' => 'sometimes|string|unique:categories,name',
+            'name' => ['sometimes', 'string', Rule::unique('categories', 'name')->ignore($this->route('category'))],
         ];
     }
 }

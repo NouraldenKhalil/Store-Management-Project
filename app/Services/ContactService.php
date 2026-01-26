@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Http\Resources\BillResource;
 use App\Http\Resources\ContactResource;
+use App\Http\Resources\PaymentResource;
 use App\Models\Contact;
 use App\Repositories\ContactRepository;
 use App\Traits\ApiResponseTrait;
@@ -54,10 +55,14 @@ class ContactService
         $bills = $contact->bills()
             ->orderBy('created_at', 'desc')
             ->get();
+        $payments = $contact->payments()
+            ->orderBy('created_at', 'desc')
+            ->get();
 
         $data = [
             'contact' => ContactResource::make($contact),
             'bills' => BillResource::collection($bills),
+            'payments' => PaymentResource::collection($payments)
         ];
         return $this->sendResponse(
             $data,

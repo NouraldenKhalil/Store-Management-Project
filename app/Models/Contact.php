@@ -24,4 +24,9 @@ class Contact extends Model
     {
         return $this->hasMany(Bill::class);
     }
+
+    public function payments()
+    {
+        return $this->hasMany(Payment::class);
+    }
 }

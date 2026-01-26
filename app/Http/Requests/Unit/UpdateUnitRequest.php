@@ -4,6 +4,7 @@ namespace App\Http\Requests\Unit;
 
 use App\Http\Requests\BaseRequest;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateUnitRequest extends BaseRequest
 {
@@ -23,7 +24,7 @@ class UpdateUnitRequest extends BaseRequest
     public function rules(): array
     {
         return [
-            'name' => 'sometimes|string|unique:units,name',
+            'name' => ['sometimes', 'string', Rule::unique('units', 'name')->ignore($this->route('unit'))],
         ];
     }
 }

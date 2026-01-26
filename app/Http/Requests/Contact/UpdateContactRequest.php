@@ -3,7 +3,9 @@
 namespace App\Http\Requests\Contact;
 
 use App\Http\Requests\BaseRequest;
+use App\Models\Contact;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateContactRequest extends BaseRequest
 {
@@ -23,10 +25,10 @@ class UpdateContactRequest extends BaseRequest
     public function rules(): array
     {
         return [
-            'name' => 'sometimes|string|unique:contacts,name',
+            'name' => ['sometimes', 'string', Rule::unique('contacts', 'name')->ignore($this->route('contact'))],
             'store_name' => 'sometimes|string',
             'address' => 'sometimes|string',
-            'phone_number' => 'sometimes|string|unique:contacts,phone_number',
+            'phone_number' => ['sometimes', 'string', Rule::unique('contacts', 'phone_number')->ignore($this->route('contact'))],
         ];
     }
 }

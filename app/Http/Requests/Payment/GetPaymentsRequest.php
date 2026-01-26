@@ -25,6 +25,7 @@ class GetPaymentsRequest extends BaseRequest
     public function rules(): array
     {
         return [
+            'contact_id' => 'sometimes|exists:contacts,id',
             'contact_type' => ['sometimes', Rule::in(ContactType::values())],
             'created_at_from' => 'sometimes',
             'created_at_to' => 'sometimes',

@@ -25,8 +25,15 @@ class PaymentRepository
     }
 
     public function getAllPayments(array $filters) {
+        if (!empty($filters['contact_id'])) {
+            $contact = app(ContactRepository::class)->find($filters['contact_id']);
+            $query = $contact->payments()
+                ->with(['contact'])
+                ->orderBy('created_at', 'desc');;
+        } else {
         $query = Payment::with(['contact'])
             ->orderBy('created_at', 'desc');
+        }
 
         if (!empty($filters['contact_type'])) {
             $query->whereHas('contact', function ($subQuery) use ($filters) {

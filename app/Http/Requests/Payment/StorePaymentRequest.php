@@ -25,6 +25,11 @@ class StorePaymentRequest extends BaseRequest
         return [
             'contact_id' => 'required|exists:contacts,id',
             'value' => 'required|numeric',
+            'created_at' => [
+                'required',
+                'date',
+                'date_format:Y-m-d H:i:s',
+            ],
         ];
     }
 }

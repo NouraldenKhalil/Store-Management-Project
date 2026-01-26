@@ -24,26 +24,20 @@ class BillFactory extends Factory
 
         if ($type->value === 'مورد') {
             $contact = Contact::where('type', 'مورد')->inRandomOrder()->first();
-        } else {
+        } else if ($type->value === 'زبون خاص') {
             $contact = Contact::where('type', 'زبون')->inRandomOrder()->first();
-        }
-
-        if (!$contact) {
-            $contact = Contact::factory()->create([
-                'type' => $type->value === 'مورد' ? 'مورد' : 'زبون'
-            ]);
         }
 
         $totalValue = $this->faker->randomFloat(2, 100, 10000);
 
         if ($type->value === 'مورد') {
             $contact->update(['debts_value' => $contact->debts_value + $totalValue]);
-        } else {
+        } else if ($type->value === 'زبون خاص') {
             $contact->update(['debts_value' => $contact->debts_value - $totalValue]);
         }
 
         return [
-            'contact_id' => $contact->id,
+            'contact_id' => $contact?->id,
             'type' => $type->value,
             'total_value' => $totalValue,
         ];

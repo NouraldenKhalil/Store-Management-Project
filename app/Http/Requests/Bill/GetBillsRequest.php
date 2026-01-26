@@ -27,6 +27,7 @@ class GetBillsRequest extends BaseRequest
     public function rules(): array
     {
         return [
+            'contact_id' => 'sometimes|exists:contacts,id',
             'type' => ['sometimes', Rule::in(BillType::values())],
             'created_at_from' => 'sometimes',
             'created_at_to' => 'sometimes',

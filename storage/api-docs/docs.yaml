@@ -1457,6 +1457,12 @@ paths:
       operationId: getBills
       parameters:
         - in: query
+          name: contact_id
+          schema:
+            type: integer
+          required: false
+          description: "رقم العميل"
+        - in: query
           name: type
           schema:
             type: string
@@ -1471,7 +1477,7 @@ paths:
           required: false
           description: "تاريخ البدء (من)"
         - in: query
-          name: created_at_to
+          name: created_at_to0
           schema:
             type: string
             format: date
@@ -1848,6 +1854,12 @@ paths:
       operationId: getBills
       parameters:
         - in: query
+          name: contact_id
+          schema:
+            type: integer
+          required: false
+          description: "رقم العميل"
+        - in: query
           name: contact_type
           schema:
             type: string
@@ -1954,9 +1966,15 @@ paths:
                   format: float
                   description: "قيمة الدفعة"
                   example: 5000.00
+                created_at:
+                  type: string
+                  format: date-time
+                  description: "تاريخ الإنشاء (يدوي)"
+                  example: "2024-01-15 14:30:00"
               example:
                 contact_id: 7
                 value: 5000.00
+
       responses:
         '201':
           description: Payment created successfully

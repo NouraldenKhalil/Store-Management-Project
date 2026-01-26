@@ -17,7 +17,7 @@ class Handler extends ExceptionHandler
 
             $response = [
                 'success' => false,
-                'message' => __($modelName .' not found'),
+                'error_message' => __($modelName .' not found'),
                 'status_code' => 404,
             ];
 
@@ -25,7 +25,7 @@ class Handler extends ExceptionHandler
         }
         $response = [
             'success' => false,
-            'message' => $e->getMessage(),
+            'error_message' => $e->getMessage(),
             'status_code' => $e->getStatusCode(),
         ];
 

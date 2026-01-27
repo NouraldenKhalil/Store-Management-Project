@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\enums\BillType;
 use App\Exceptions\NotAvailableDeleteException;
 use App\Models\Bill;
+use App\Models\Payment;
 use Illuminate\Support\Facades\DB;
 
 class BillRepository
@@ -32,21 +33,30 @@ class BillRepository
 
                 $productRepository = app(ProductRepository::class);
                 $product = $productRepository->find($itemData['product_id']);
-                if($bill->type == BillType::SUPPLIER->value) {
+                if ($bill->type == BillType::SUPPLIER->value) {
                     $productRepository->update_quantity($itemData['quantity'], $product);
                 } else {
                     $productRepository->update_quantity(-($itemData['quantity']), $product);
                 }
             }
 
-            if ($bill->type == BillType::SUPPLIER->value) {
-                $contactRepository = app(ContactRepository::class);
-                $contact = $contactRepository->find($data['contact_id']);
-                $contactRepository->update_debts_value( $totalValue, $contact);
-            } else if ($bill->type == BillType::PRIVATE_CUSTOMER->value) {
-                $contactRepository = app(ContactRepository::class);
-                $contact = $contactRepository->find($data['contact_id']);
-                $contactRepository->update_debts_value( -$totalValue, $contact);
+            if ($data['paid'] == 0) {
+                if ($bill->type == BillType::SUPPLIER->value) {
+                    $contactRepository = app(ContactRepository::class);
+                    $contact = $contactRepository->find($data['contact_id']);
+                    $contactRepository->update_debts_value($totalValue, $contact);
+                } else if ($bill->type == BillType::PRIVATE_CUSTOMER->value) {
+                    $contactRepository = app(ContactRepository::class);
+                    $contact = $contactRepository->find($data['contact_id']);
+                    $contactRepository->update_debts_value(-$totalValue, $contact);
+                }
+            } else {
+                $paymentData = [
+                    'contact_id' => $data['contact_id'],
+                    'value' => $totalValue,
+                    'created_at' => $data['created_at']
+                ];
+                Payment::create($paymentData);
             }
 
             return $bill->load('bill_items');
@@ -84,7 +94,7 @@ class BillRepository
                     if ($product->quantity < $item->quantity) {
                         throw new NotAvailableDeleteException("الكمية الموجودة لديك من المنتج $product->name غير كافية من أجل استرجاعها للمورد");
                     }
-                    $productRepository->update_quantity( -($item->quantity), $product);
+                    $productRepository->update_quantity(-($item->quantity), $product);
                 }
             } else if ($money_recovery == 1 && $bill->type == BillType::PRIVATE_CUSTOMER->value) {
                 $contactRepository = app(ContactRepository::class);
@@ -95,7 +105,7 @@ class BillRepository
                 $productRepository = app(ProductRepository::class);
                 foreach ($items as $item) {
                     $product = $productRepository->find($item->product_id);
-                    $productRepository->update_quantity( $item->quantity, $product);
+                    $productRepository->update_quantity($item->quantity, $product);
                 }
             }
             $bill->delete();

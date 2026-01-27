@@ -1763,6 +1763,7 @@ paths:
                 - type
                 - items
                 - created_at
+                - paid
               properties:
                 type:
                   type: string
@@ -1779,6 +1780,9 @@ paths:
                   format: date-time
                   description: "تاريخ الإنشاء (يدوي)"
                   example: "2024-01-15 14:30:00"
+                paid:
+                  type: integer
+                  enum: [0, 1]
                 items:
                   type: array
                   description: "عناصر الفاتورة"
@@ -1806,6 +1810,7 @@ paths:
                 type: "زبون خاص"
                 contact_id: 7
                 created_at: 2024-01-15 14:30:00
+                paid: 1
                 items:
                   - product_id: 7
                     quantity: 24

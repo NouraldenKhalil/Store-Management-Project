@@ -68,6 +68,7 @@ class StoreBillRequest extends BaseRequest
                 'date',
                 'date_format:Y-m-d H:i:s',
             ],
+            'paid' => 'required|integer|in:0,1',
         ];
     }
 }

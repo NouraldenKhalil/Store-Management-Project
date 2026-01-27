@@ -40,6 +40,7 @@ class BillFactory extends Factory
             'contact_id' => $contact?->id,
             'type' => $type->value,
             'total_value' => $totalValue,
+            'created_at' => $this->faker->dateTimeBetween('-1 years', 'now'),
         ];
     }
 }

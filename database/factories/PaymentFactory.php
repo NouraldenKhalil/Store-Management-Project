@@ -20,6 +20,7 @@ class PaymentFactory extends Factory
         return [
             'contact_id' => Contact::inRandomOrder()->first()->id ?? Contact::factory()->create()->id,
             'value' => $this->faker->randomFloat(2, 100, 10000),
+            'created_at' => $this->faker->dateTimeBetween('-1 years', 'now'),
         ];
     }
 }

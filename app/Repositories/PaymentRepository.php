@@ -15,10 +15,10 @@ class PaymentRepository
             $contact = $payment->contact;
             if($contact->type == ContactType::CUSTOMER->value) {
                 $contactRepository = app(ContactRepository::class);
-                $contactRepository->update_debts_value( -($payment->value), $contact);
+                $contactRepository->update_debts_value( $payment->value, $contact);
             } else if ($contact->type == ContactType::SUPPLIER->value) {
                 $contactRepository = app(ContactRepository::class);
-                $contactRepository->update_debts_value($payment->value, $contact);
+                $contactRepository->update_debts_value( -($payment->value), $contact);
             }
             return $payment;
         });

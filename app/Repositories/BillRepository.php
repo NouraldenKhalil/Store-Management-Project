@@ -42,11 +42,11 @@ class BillRepository
             if ($bill->type == BillType::SUPPLIER->value) {
                 $contactRepository = app(ContactRepository::class);
                 $contact = $contactRepository->find($data['contact_id']);
-                $contactRepository->update_debts_value($totalValue, $contact);
+                $contactRepository->update_debts_value( $totalValue, $contact);
             } else if ($bill->type == BillType::PRIVATE_CUSTOMER->value) {
                 $contactRepository = app(ContactRepository::class);
                 $contact = $contactRepository->find($data['contact_id']);
-                $contactRepository->update_debts_value(-($totalValue), $contact);
+                $contactRepository->update_debts_value( -$totalValue, $contact);
             }
 
             return $bill->load('bill_items');

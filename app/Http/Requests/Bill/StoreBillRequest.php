@@ -40,7 +40,8 @@ class StoreBillRequest extends BaseRequest
                 'required',
                 'numeric',
                 function ($attribute, $value, $fail) {
-                    // استخراج index المنتج من الـ attribute
+                    if (request()->type !== BillType::PRIVATE_CUSTOMER->value)
+                        return;
                     $index = explode('.', $attribute)[1];
                     $product_id = request()->input("items.{$index}.product_id");
 

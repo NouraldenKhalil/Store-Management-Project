@@ -31,4 +31,15 @@ class Handler extends ExceptionHandler
 
         return response()->json($response, 404);
     }
+
+    public static function handleNotAvailableDeleteException(NotAvailableDeleteException $e)
+    {
+        $response = [
+            'success' => false,
+            'error_message' => $e->getMessage(),
+            'status_code' => 422,
+        ];
+
+        return response()->json($response, 422);
+    }
 }

@@ -4,6 +4,8 @@ namespace App\Http\Requests\Bill;
 
 use App\enums\BillType;
 use App\Http\Requests\BaseRequest;
+use App\Models\Product;
+use App\Rules\CheckQuantityOfProductRule;
 use Illuminate\Validation\Rule;
 
 class StoreBillRequest extends BaseRequest
@@ -34,7 +36,31 @@ class StoreBillRequest extends BaseRequest
             ],
             'items' => 'required|array',
             'items.*.product_id' => 'required|exists:products,id',
-            'items.*.quantity' => 'required|numeric',
+            'items.*.quantity' => [
+                'required',
+                'numeric',
+                function ($attribute, $value, $fail) {
+                    // استخراج index المنتج من الـ attribute
+                    $index = explode('.', $attribute)[1];
+                    $product_id = request()->input("items.{$index}.product_id");
+
+                    if (!$product_id) {
+                        $fail('لم يتم العثور على معرف المنتج');
+                        return;
+                    }
+
+                    $product = Product::find($product_id);
+
+                    if (!$product) {
+                        $fail('المنتج غير موجود');
+                        return;
+                    }
+
+                    if ($product->quantity < $value) {
+                        $fail("الكمية الموجودة لديك من المنتج {$product->name} غير كافية");
+                    }
+                }
+            ],
             'items.*.price' => 'required|numeric',
             'created_at' => [
                 'required',

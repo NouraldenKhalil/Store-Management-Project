@@ -88,7 +88,7 @@ class ProductFactory extends Factory
             'name' => $this->faker->randomElement($arabicProducts),
             'description' => $this->faker->optional(0.8)->randomElement($arabicDescriptions),
             'image' => $this->faker->optional(0.7)->randomElement($images),
-            'quantity' => $this->faker->randomNumber(),
+            'quantity' => $this->faker->randomNumber(4),
             'price' => $this->faker->randomFloat(2, 1, 500),
             'category_id' => $this->faker->randomElement($categories)->id,
             'unit_id' => $this->faker->randomElement($units)->id,

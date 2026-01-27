@@ -9,6 +9,10 @@ class ProductRepository
 {
     use ImageTrait;
 
+    public function find(int $productId)
+    {
+        return Product::query()->find($productId);
+    }
     public function create(array $data)
     {
         if (isset($data['image'])) {
@@ -23,6 +27,11 @@ class ProductRepository
             $data['image'] = $this->updateImage('product', $product, $data['image'], 'image');
         }
         return $product->update($data);
+    }
+
+    public function update_quantity(int $value, Product $product) {
+        $new_quantity = $product->quantity + $value;
+        return $product->update(['quantity' => $new_quantity]);
     }
 
     public function delete(Product $product)

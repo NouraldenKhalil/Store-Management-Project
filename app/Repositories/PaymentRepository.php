@@ -51,4 +51,20 @@ class PaymentRepository
 
         return $query->get();
     }
+
+    public function delete($money_recovery, Payment $payment)
+    {
+        return DB::transaction(function () use ($payment, $money_recovery) {
+            $payment_value = $payment->value;
+            $contact_id = $payment->contact_id;
+            $contactRepository = app(ContactRepository::class);
+            $contact = $contactRepository->find($contact_id);
+            if ($money_recovery == 1 && $contact->type == ContactType::CUSTOMER->value) {
+                $contactRepository->update_debts_value(-($payment_value), $contact);
+            } else if ($money_recovery == 1 && $contact->type == ContactType::SUPPLIER->value) {
+                $contactRepository->update_debts_value($payment_value, $contact);
+            }
+            $payment->delete();
+        });
+    }
 }

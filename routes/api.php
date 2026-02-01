@@ -53,4 +53,5 @@ Route::prefix('bill')->controller(BillController::class)->group(function () {
 Route::prefix('payment')->controller(PaymentController::class)->group(function () {
     Route::get('/', 'index');
     Route::post('/store', 'store');
+    Route::delete('{payment}', 'destroy');
 });

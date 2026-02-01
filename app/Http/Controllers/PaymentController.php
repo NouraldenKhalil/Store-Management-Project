@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Payment\DeletePaymentRequest;
 use App\Http\Requests\Payment\GetPaymentsRequest;
 use App\Http\Requests\Payment\StorePaymentRequest;
+use App\Models\Payment;
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
 
@@ -21,6 +23,11 @@ class PaymentController extends Controller
 
     public function store(StorePaymentRequest $request){
         return $this->paymentService->create($request->validated());
+    }
+
+    public function destroy(DeletePaymentRequest $request, Payment $payment)
+    {
+        return $this->paymentService->deletePayment($request->validated(), $payment);
     }
 
 }

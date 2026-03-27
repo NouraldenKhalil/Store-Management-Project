@@ -39,6 +39,7 @@ class Bill_itemFactory extends Factory
             'product_id' => $product->id,
             'quantity' => $quantity,
             'price' => $price,
+            'store_id' => $bill->store_id
         ];
     }
 }

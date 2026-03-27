@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Contact;
+use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,6 +22,7 @@ class PaymentFactory extends Factory
             'contact_id' => Contact::inRandomOrder()->first()->id ?? Contact::factory()->create()->id,
             'value' => $this->faker->randomFloat(2, 100, 10000),
             'created_at' => $this->faker->dateTimeBetween('-1 years', 'now'),
+            'store_id' => rand(1, 10),
         ];
     }
 }

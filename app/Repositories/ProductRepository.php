@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\Product;
 use App\Traits\ImageTrait;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class ProductRepository
 {
@@ -15,6 +16,7 @@ class ProductRepository
     }
     public function create(array $data)
     {
+        $data['store_id'] = JWTAuth::user()->id;
         if (isset($data['image'])) {
             $data['image'] = $this->uploadImage('product', $data['image']);
         }
@@ -42,7 +44,8 @@ class ProductRepository
 
     public function getPaginatedData($category_id)
     {
-        $query = Product::with(['category', 'unit']);
+        $query = Product::with(['category', 'unit'])
+            ->where('store_id', JWTAuth::user()->id);
         if ($category_id != null) {
             $query->where('category_id', $category_id);
         }
@@ -52,7 +55,8 @@ class ProductRepository
 
     public function search($category_id, string $keyword)
     {
-        $query = Product::with(['category', 'unit']);
+        $query = Product::with(['category', 'unit'])
+            ->where('store_id', JWTAuth::user()->id);
         if ($category_id != null) {
             $query->where('category_id', $category_id);
         }

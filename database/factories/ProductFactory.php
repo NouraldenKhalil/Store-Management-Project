@@ -3,9 +3,9 @@
 namespace Database\Factories;
 
 use App\Models\Category;
+use App\Models\Store;
 use App\Models\Unit;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Product>
@@ -92,6 +92,7 @@ class ProductFactory extends Factory
             'price' => $this->faker->randomFloat(2, 1, 500),
             'category_id' => $this->faker->randomElement($categories)->id,
             'unit_id' => $this->faker->randomElement($units)->id,
+            'store_id' => rand(1, 10),
         ];
     }
 }

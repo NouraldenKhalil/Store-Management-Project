@@ -19,6 +19,7 @@ class Product extends Model
         'price',
         'category_id',
         'unit_id',
+        'store_id'
     ];
 
     public function category() {

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Contact;
+use App\Models\Store;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -17,6 +18,7 @@ return new class extends Migration
             $table->foreignIdFor(Contact::class)->constrained()->cascadeOnUpdate();
             $table->double('value');
             $table->timestamps();
+            $table->foreignIdFor(Store::class)->constrained()->cascadeOnUpdate()->cascadeOnDelete();
         });
     }
 

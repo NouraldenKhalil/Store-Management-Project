@@ -11,5 +11,5 @@ class Unit extends Model
     use HasFactory;
     use SoftDeletes;
 
-    protected $fillable = ['name', 'symbol'];
+    protected $fillable = ['name', 'symbol', 'store_id'];
 }

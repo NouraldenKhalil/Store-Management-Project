@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -83,6 +84,7 @@ class UnitFactory extends Factory
         return [
             'name' => $this->faker->unique()->randomElement($arabicUnits),
             'symbol' => $this->faker->unique()->randomElement($symbols),
+            'store_id' => rand(1, 10),
         ];
     }
 }

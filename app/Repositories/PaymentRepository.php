@@ -5,11 +5,13 @@ namespace App\Repositories;
 use App\enums\ContactType;
 use App\Models\Payment;
 use Illuminate\Support\Facades\DB;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class PaymentRepository
 {
     public function create(array $data){
         return DB::transaction(function () use ($data) {
+            $data['store_id'] = JWTAuth::user()->id;
             $payment = Payment::create($data);
 
             $contact = $payment->contact;
@@ -34,6 +36,8 @@ class PaymentRepository
         $query = Payment::with(['contact'])
             ->orderBy('created_at', 'desc');
         }
+
+        $query->where('store_id', JWTAuth::user()->id);
 
         if (!empty($filters['contact_type'])) {
             $query->whereHas('contact', function ($subQuery) use ($filters) {

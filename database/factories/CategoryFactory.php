@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -60,6 +61,7 @@ class CategoryFactory extends Factory
         ];
 
         return [
+            'store_id' => rand(1, 10),
             'name' => $this->faker->unique()->randomElement($arabicCategories),
         ];
     }

@@ -14,6 +14,7 @@ class Bill_item extends Model
         'product_id',
         'quantity',
         'price',
+        'store_id'
     ];
 
     public function product() {

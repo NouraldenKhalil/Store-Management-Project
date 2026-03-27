@@ -5,6 +5,15 @@ info:
 servers:
   - url: http://127.0.0.1:8000/api
 
+# ──────────── هنا نضيف قسم components ────────────
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Token
+# ────────────────────────────────────────────────
+
 paths:
   /contact:
     get:
@@ -13,6 +22,8 @@ paths:
       summary: Get paginated contacts
       description: Returns a paginated list of all contacts.
       operationId: getContacts
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: query
           name: type
@@ -70,6 +81,8 @@ paths:
       summary: Create a new contact
       description: Create a new contact with the provided information
       operationId: storeContact
+      security:
+        - bearerAuth: [ ]
       requestBody:
         required: true
         content:
@@ -151,6 +164,8 @@ paths:
       summary: Get contact details with bills
       description: Retrieve contact information along with associated bills (paginated)
       operationId: showContact
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: path
           name: contact
@@ -254,6 +269,8 @@ paths:
       summary: Update an existing contact
       description: Update contact information by ID
       operationId: updateContact
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: path
           name: contact
@@ -345,6 +362,8 @@ paths:
       summary: Delete a contact
       description: Delete a contact by ID
       operationId: destroyContact
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: path
           name: contact
@@ -392,6 +411,8 @@ paths:
       summary: Search for contacts
       description: Returns a paginated list of contacts.
       operationId: searchContacts
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: query
           name: type
@@ -455,6 +476,8 @@ paths:
       summary: Get paginated categories
       description: Returns a paginated list of all categories.
       operationId: getCategories
+      security:
+        - bearerAuth: [ ]
       responses:
         '200':
           description: List of categories retrieved successfully.
@@ -494,6 +517,8 @@ paths:
       summary: Create a new category
       description: Create a new category with the provided name
       operationId: storeCategory
+      security:
+        - bearerAuth: [ ]
       requestBody:
         required: true
         content:
@@ -550,6 +575,8 @@ paths:
       summary: Update an existing category
       description: Update category name by ID
       operationId: updateCategory
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: path
           name: category
@@ -626,6 +653,8 @@ paths:
       summary: Delete a category
       description: Delete a category by ID
       operationId: destroyCategory
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: path
           name: category
@@ -674,6 +703,8 @@ paths:
       summary: Search for categories
       description: Returns a paginated list of categories based on search keyword.
       operationId: searchCategories
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: query
           name: keyword
@@ -719,6 +750,8 @@ paths:
       summary: Get paginated units
       description: Returns a paginated list of all units.
       operationId: getUnits
+      security:
+        - bearerAuth: [ ]
       responses:
         '200':
           description: List of units retrieved successfully.
@@ -757,6 +790,8 @@ paths:
       summary: Create a new unit
       description: Create a new unit with the provided name
       operationId: storeUnit
+      security:
+        - bearerAuth: [ ]
       requestBody:
         required: true
         content:
@@ -813,6 +848,8 @@ paths:
       summary: Update an existing unit
       description: Update unit name by ID
       operationId: updateUnit
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: path
           name: unit
@@ -888,6 +925,8 @@ paths:
       summary: Delete a unit
       description: Delete a unit by ID
       operationId: destroyUnit
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: path
           name: unit
@@ -935,6 +974,8 @@ paths:
       summary: Search for units
       description: Returns a paginated list of units based on search keyword.
       operationId: searchUnits
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: query
           name: keyword
@@ -981,6 +1022,8 @@ paths:
       summary: Get paginated products
       description: Returns a paginated list of all products.
       operationId: getProducts
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: query
           name: category_id
@@ -1044,6 +1087,8 @@ paths:
       summary: Search for products
       description: Returns a paginated list of products.
       operationId: searchProducts
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: query
           name: category_id
@@ -1112,6 +1157,8 @@ paths:
       summary: Create a new product
       description: Create a new product with the provided information
       operationId: storeProduct
+      security:
+        - bearerAuth: [ ]
       requestBody:
         required: true
         content:
@@ -1195,6 +1242,8 @@ paths:
       summary: Get product details
       description: Retrieve detailed information about a specific product
       operationId: showProduct
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: path
           name: product
@@ -1305,6 +1354,8 @@ paths:
       summary: Update an existing product
       description: Update product information by ID
       operationId: updateProduct
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: path
           name: product
@@ -1404,6 +1455,8 @@ paths:
       summary: Delete an existing product
       description: Delete product information by ID
       operationId: deleteProduct
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: path
           name: product
@@ -1452,6 +1505,8 @@ paths:
       summary: Get paginated bills
       description: Returns a paginated list of bills with optional filters
       operationId: getBills
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: query
           name: contact_id
@@ -1551,6 +1606,8 @@ paths:
       summary: Get bill details
       description: Retrieve detailed information about a specific bill including items and contact
       operationId: showBill
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: path
           name: bill
@@ -1671,6 +1728,8 @@ paths:
       summary: Delete a bill
       description: Delete a bill by ID with money recovery option
       operationId: destroyBill
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: path
           name: bill
@@ -1753,6 +1812,8 @@ paths:
       summary: Create a new bill
       description: Create a new bill with items. Contact ID is required for all types except public customer
       operationId: storeBill
+      security:
+        - bearerAuth: [ ]
       requestBody:
         required: true
         content:
@@ -1859,6 +1920,8 @@ paths:
       summary: Get Payments
       description: Returns a list of payments with optional filters
       operationId: getBills
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: query
           name: contact_id
@@ -1954,6 +2017,8 @@ paths:
       summary: Create a new payment
       description: Create a new payment for a contact
       operationId: storePayment
+      security:
+        - bearerAuth: [ ]
       requestBody:
         required: true
         content:
@@ -2023,6 +2088,8 @@ paths:
       summary: Delete a payment
       description: Delete a payment by ID with money recovery option
       operationId: destroyPayment
+      security:
+        - bearerAuth: [ ]
       parameters:
         - in: path
           name: payment
@@ -2098,3 +2165,484 @@ paths:
                   status_code:
                     type: integer
                     example: 422
+  /account:
+    get:
+      tags:
+        - Accounts
+      summary: Get all store accounts
+      description: Retrieve a list of all registered store accounts in the system.
+      operationId: getAllAccounts
+      responses:
+        '200':
+          description: Accounts retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      stores:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              description: "معرف المتجر"
+                              example: 1
+                            name:
+                              type: string
+                              description: "اسم المتجر"
+                              example: "متجر الإلكترونيات الحديثة"
+                            email:
+                              type: string
+                              format: email
+                              description: "البريد الإلكتروني"
+                              example: "nouralden.khlil.04@gmail.com"
+                            owner_name:
+                              type: string
+                              description: "اسم المالك"
+                              example: "أحمد محمد"
+                            phone_number:
+                              type: string
+                              description: "رقم الهاتف"
+                              example: "+966512345678"
+                            expire_date:
+                              type: string
+                              format: date-time
+                              description: "تاريخ انتهاء الصلاحية"
+                              example: "2026-05-26 17:00:45"
+                            created_at:
+                              type: string
+                              format: date-time
+                              description: "تاريخ الإنشاء"
+                              example: "2026-03-27 16:16:40"
+                            updated_at:
+                              type: string
+                              format: date-time
+                              description: "تاريخ آخر تحديث"
+                              example: "2026-03-27 17:00:45"
+                  message:
+                    type: string
+                    example: "تم الحصول على جميع الحسابات المسجلة في النظام"
+                  status_code:
+                    type: integer
+                    example: 200
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error_message:
+                    type: string
+                    example: "غير مصرح بالوصول"
+                  status_code:
+                    type: integer
+                    example: 401
+    post:
+      tags:
+        - Accounts
+      summary: Create a new store account
+      description: Create a new store account with the provided information. The account will be activated for the specified number of days.
+      operationId: storeAccount
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+                - owner_name
+                - phone_number
+                - days_active
+              properties:
+                name:
+                  type: string
+                  description: "اسم المتجر"
+                  example: "متجر الإلكترونيات الحديثة"
+                email:
+                  type: string
+                  format: email
+                  description: "البريد الإلكتروني للمتجر (يجب أن يكون فريداً)"
+                  example: "info@moderntech.com"
+                owner_name:
+                  type: string
+                  description: "اسم المالك"
+                  example: "أحمد محمد"
+                phone_number:
+                  type: string
+                  description: "رقم الهاتف"
+                  example: "+966512345678"
+                days_active:
+                  type: integer
+                  description: "عدد أيام التفعيل"
+                  example: 30
+                  minimum: 1
+            example:
+              name: "متجر الإلكترونيات الحديثة"
+              email: "info@moderntech.com"
+              owner_name: "أحمد محمد"
+              phone_number: "+966512345678"
+              days_active: 30
+      responses:
+        '201':
+          description: Account created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: تم إنشاء حساب المتجر بنجاح
+                  status_code:
+                    type: integer
+                    example: 201
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error_message:
+                    type: string
+                    example: "بيانات غير صالحة"
+                  status_code:
+                    type: integer
+                    example: 422
+  /account/reset-password/{store}:
+    post:
+      tags:
+        - Accounts
+      summary: Reset store account password
+      description: Reset the password for a specific store account. The password must be at least 8 characters long.
+      operationId: resetStorePassword
+      parameters:
+        - name: store
+          in: path
+          required: true
+          description: Store ID or identifier
+          schema:
+            type: string
+            example: "123"
+          example: "123"
+      requestBody:
+        required: false
+        content:
+            multipart/form-data:
+              schema:
+                type: object
+                properties:
+                  password:
+                    type: string
+                    description: "كلمة المرور الجديدة"
+                    minLength: 8
+                    example: "newPassword123"
+      responses:
+        '200':
+          description: Password reset successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "تم تغيير كلمة السر بنجاح"
+                  status_code:
+                    type: integer
+                    example: 200
+        '404':
+          description: Store not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error_message:
+                    type: string
+                    example: "المتجر غير موجود"
+                  status_code:
+                    type: integer
+                    example: 404
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error_message:
+                    type: string
+                    example: "كلمة المرور يجب أن تكون 8 أحرف على الأقل"
+                  status_code:
+                    type: integer
+                    example: 422
+  /account/reactive-account/{store}:
+    post:
+      tags:
+        - Accounts
+      summary: Reactivate store account
+      description: Reactivate a store account by extending its validity period. This endpoint can be used for both active and expired accounts.
+      operationId: reactiveAccount
+      parameters:
+        - name: store
+          in: path
+          required: true
+          description: Store ID or identifier
+          schema:
+            type: string
+            example: "123"
+          example: "123"
+      requestBody:
+        required: true
+        content:
+            multipart/form-data:
+              schema:
+                type: object
+                required:
+                  - days_active
+                properties:
+                  days_active:
+                    type: integer
+                    minimum: 1
+                    example: 30
+      responses:
+        '200':
+          description: Account reactivated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "تم تجديد فترة صلاحية الحساب"
+                  status_code:
+                    type: integer
+                    example: 200
+        '404':
+          description: Store not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error_message:
+                    type: string
+                    example: "المتجر غير موجود"
+                  status_code:
+                    type: integer
+                    example: 404
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error_message:
+                    type: string
+                    example: "بيانات غير صالحة"
+                  status_code:
+                    type: integer
+                    example: 422
+  /account/login:
+    post:
+      tags:
+        - StoreAuth
+      summary: Login to store account
+      description: Authenticate a store account using email and password to receive an access token.
+      operationId: loginAccount
+      requestBody:
+        required: true
+        content:
+            multipart/form-data:
+              schema:
+                type: object
+                required:
+                  - email
+                  - password
+                properties:
+                  email:
+                    type: string
+                    format: email
+                    example: "nouralden.khlil.04@gmail.com"
+                  password:
+                    type: string
+                    format: password
+                    minLength: 8
+                    example: "password123"
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  successful:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "تم تسجيل الدخول بنجاح."
+                  status_code:
+                    type: integer
+                    example: 200
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                        description: "JWT access token"
+                        example: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwMDAvYXBpL2FjY291bnQvbG9naW4iLCJpYXQiOjE3NDMxOTQ4MDAsImV4cCI6MTc0MzI4MTIwMCwibmJmIjoxNzQzMTk0ODAwLCJqdGkiOiJhYjEyM2NkNC1lZjU2LTQ3ODktYWJjZC1lZjEyMzQ1Njc4OTAiLCJzdWIiOiIxIiwicHJ2IjoiMjNiZDVjODk0OWY2MDBhZGIzOWU3MDFjNDAwODcyYWI3M2E1NzUiLCJzdG9yZV9pZCI6MX0"
+                      store:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            example: 1
+                          name:
+                            type: string
+                            example: "متجر الإلكترونيات الحديثة"
+                          email:
+                            type: string
+                            example: "nouralden.khlil.04@gmail.com"
+                          owner_name:
+                            type: string
+                            example: "أحمد محمد"
+                          expire_date:
+                            type: string
+                            format: date-time
+                            example: "2026-05-26 17:00:45"
+              example:
+                successful: true
+                message: "تم تسجيل الدخول بنجاح."
+                status_code: 200
+                data:
+                  token: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwMDAvYXBpL2FjY291bnQvbG9naW4iLCJpYXQiOjE3NDMxOTQ4MDAsImV4cCI6MTc0MzI4MTIwMCwibmJmIjoxNzQzMTk0ODAwLCJqdGkiOiJhYjEyM2NkNC1lZjU2LTQ3ODktYWJjZC1lZjEyMzQ1Njc4OTAiLCJzdWIiOiIxIiwicHJ2IjoiMjNiZDVjODk0OWY2MDBhZGIzOWU3MDFjNDAwODcyYWI3M2E1NzUiLCJzdG9yZV9pZCI6MX0"
+                  store:
+                    id: 1
+                    name: "متجر الإلكترونيات الحديثة"
+                    email: "nouralden.khlil.04@gmail.com"
+                    owner_name: "أحمد محمد"
+                    expire_date: "2026-05-26 17:00:45"
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  successful:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: "كلمة المرور غير صحيحة"
+                  status_code:
+                    type: integer
+                    example: 401
+              example:
+                successful: false
+                message: "كلمة المرور غير صحيحة"
+                status_code: 401
+        '422':
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  successful:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: "Validation failed"
+                  status_code:
+                    type: integer
+                    example: 422
+  /account/logout:
+    post:
+      summary: Logout user
+      description: Invalidates the current JWT token to log the user out.
+      tags:
+        - StoreAuth
+      security:
+        - bearerAuth: [ ]
+      requestBody:
+        required: false
+        content:
+          multipart/form-data:
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  successful:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "تم تسجيل الخروج بنجاج."
+                  status_code:
+                    type: integer
+                    example: 200
+        '401':
+          description: Unauthorized - Token is missing or invalid
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  successful:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Unauthenticated
+                  status_code:
+                    type: integer
+                    example: 401

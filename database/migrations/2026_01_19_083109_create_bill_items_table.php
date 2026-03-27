@@ -2,6 +2,7 @@
 
 use App\Models\Bill;
 use App\Models\Product;
+use App\Models\Store;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -20,6 +21,7 @@ return new class extends Migration
             $table->integer('quantity');
             $table->double('price');
             $table->timestamps();
+            $table->foreignIdFor(Store::class)->constrained()->cascadeOnUpdate()->cascadeOnDelete();
         });
     }
 

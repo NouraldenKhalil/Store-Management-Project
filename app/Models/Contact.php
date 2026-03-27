@@ -17,7 +17,8 @@ class Contact extends Model
         'phone_number',
         'address',
         'type',
-        'debts_value'
+        'debts_value',
+        'store_id'
     ];
 
     public function bills()

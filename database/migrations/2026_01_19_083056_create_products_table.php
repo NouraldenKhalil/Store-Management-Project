@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Category;
+use App\Models\Store;
 use App\Models\Unit;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -24,6 +25,7 @@ return new class extends Migration
             $table->foreignIdFor(Unit::class)->constrained()->cascadeOnUpdate();
             $table->timestamps();
             $table->softDeletes();
+            $table->foreignIdFor(Store::class)->constrained()->cascadeOnUpdate()->cascadeOnDelete();
         });
     }
 

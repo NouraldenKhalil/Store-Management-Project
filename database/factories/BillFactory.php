@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\BillType;
 use App\Models\Contact;
+use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -41,6 +42,6 @@ class BillFactory extends Factory
             'type' => $type->value,
             'total_value' => $totalValue,
             'created_at' => $this->faker->dateTimeBetween('-1 years', 'now'),
-        ];
+            'store_id' => rand(1, 10),        ];
     }
 }

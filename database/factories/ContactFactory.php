@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\ContactType;
+use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -59,7 +60,7 @@ class ContactFactory extends Factory
             'فرح فاروق', 'باسمة صالح', 'أطياف برهان', 'مروة سلطان', 'رفاء مراد',
             'ألاء جودت', 'سلسبيل رشيد', 'إيلاف واصف', 'جنات صباح', 'زينة ظافر',
             'ميادة نصر', 'ولاء مؤيد', 'جود ماهود', 'هناء عدي', 'ملك جبران',
-            ];
+        ];
 
         // عناوين عربية
         $arabicAddresses = [
@@ -89,6 +90,7 @@ class ContactFactory extends Factory
             'phone_number' => $this->generateSaudiPhoneNumber(),
             'address' => $this->faker->randomElement($arabicAddresses),
             'type' => $type,
+            'store_id' => rand(1, 10),
         ];
     }
 
@@ -113,9 +115,10 @@ class ContactFactory extends Factory
      */
     public function customer(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn(array $attributes) => [
             'type' => ContactType::CUSTOMER,
             'store_name' => null,
+            'store_id' => rand(1, 10),
         ]);
     }
 
@@ -130,9 +133,9 @@ class ContactFactory extends Factory
             'سوق الأدوات المنزلية', 'محل المواد الغذائية', 'متجر الأثاث'
         ];
 
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn(array $attributes) => [
             'type' => ContactType::SUPPLIER,
             'store_name' => $this->faker->randomElement($storeNames),
-        ]);
+            'store_id' => rand(1, 10),]);
     }
 }

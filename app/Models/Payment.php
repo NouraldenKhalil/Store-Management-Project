@@ -12,7 +12,8 @@ class Payment extends Model
     protected $fillable = [
         'contact_id',
         'value',
-        'created_at'
+        'created_at',
+        'store_id'
     ];
 
     public $timestamps = false;

@@ -1,6 +1,7 @@
 <?php
 
 use App\enums\ContactType;
+use App\Models\Store;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -22,6 +23,7 @@ return new class extends Migration
             $table->double('debts_value')->default(0);
             $table->timestamps();
             $table->softDeletes();
+            $table->foreignIdFor(Store::class)->constrained()->cascadeOnUpdate()->cascadeOnDelete();
         });
     }
 

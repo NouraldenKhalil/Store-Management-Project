@@ -7,19 +7,22 @@ use App\Exceptions\NotAvailableDeleteException;
 use App\Models\Bill;
 use App\Models\Payment;
 use Illuminate\Support\Facades\DB;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class BillRepository
 {
     public function create(array $data)
     {
         return DB::transaction(function () use ($data) {
+            $data['store_id'] = JWTAuth::user()->id;
             $totalValue = $this->calculateTotalValue($data['items']);
 
             $bill = Bill::create([
                 'contact_id' => $data['contact_id'] ?? null,
                 'type' => $data['type'],
                 'total_value' => $totalValue,
-                'created_at' => $data['created_at']
+                'created_at' => $data['created_at'],
+                'store_id' => $data['store_id'],
             ]);
 
             $billItemRepository = app(BillItemRepository::class);
@@ -54,7 +57,8 @@ class BillRepository
                 $paymentData = [
                     'contact_id' => $data['contact_id'],
                     'value' => $totalValue,
-                    'created_at' => $data['created_at']
+                    'created_at' => $data['created_at'],
+                    'store_id' => $data['store_id'],
                 ];
                 Payment::create($paymentData);
             }
@@ -123,6 +127,8 @@ class BillRepository
             $query = Bill::with(['contact'])
                 ->orderBy('created_at', 'desc');
         }
+
+        $query->where('store_id', JWTAuth::user()->id);
 
         if (!empty($filters['type'])) {
             $query->where('type', $filters['type']);

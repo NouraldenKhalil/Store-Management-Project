@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\enums\ContactType;
 use App\Models\Contact;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class ContactRepository
 {
@@ -14,6 +15,7 @@ class ContactRepository
 
     public function create(array $data)
     {
+        $data['store_id'] = JWTAuth::user()->id;
         return Contact::create($data);
     }
 
@@ -34,7 +36,8 @@ class ContactRepository
 
     public function getAllContacts($type)
     {
-        $query = Contact::query();
+        $query = Contact::query()
+            ->where('store_id', JWTAuth::user()->id);
         if ($type != null) {
             $query = $query->where('type', $type);
         }
@@ -49,7 +52,8 @@ class ContactRepository
             'phone_number',
         ];
 
-        $query = Contact::query();
+        $query = Contact::query()
+            ->where('store_id', JWTAuth::user()->id);
         if ($type != null) {
             $query = $query->where('type', $type);
         }

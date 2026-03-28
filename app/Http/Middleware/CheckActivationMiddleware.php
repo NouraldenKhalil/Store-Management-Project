@@ -20,7 +20,7 @@ class CheckActivationMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         $store = JWTAuth::user();
-        if ($store->expire_date >= now()) {
+        if ($store->expire_date <= now()) {
             return $this->sendError('انتهى اشتراكك بالنظام، يجب عليك تجديد الاشتراك.', 403);
         }
         return $next($request);

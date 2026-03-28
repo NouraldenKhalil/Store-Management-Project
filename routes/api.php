@@ -5,6 +5,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\UnitController;
 use Illuminate\Support\Facades\Route;
@@ -18,7 +19,7 @@ Route::prefix('account')->controller(StoreController::class)->group(function () 
     Route::post('/logout', 'logout')->middleware('jwt.verify');
 
 });
-Route::prefix('contact')->middleware('jwt.verify')->controller(ContactController::class)->group(function () {
+Route::prefix('contact')->middleware(['jwt.verify', 'activation'])->controller(ContactController::class)->group(function () {
     Route::get('/', 'index');
     Route::get('/search', 'search');
     Route::post('/store', 'store');
@@ -27,7 +28,7 @@ Route::prefix('contact')->middleware('jwt.verify')->controller(ContactController
     Route::delete('/{contact}', 'destroy');
 });
 
-Route::prefix('category')->middleware('jwt.verify')->controller(CategoryController::class)->group(function () {
+Route::prefix('category')->middleware(['jwt.verify', 'activation'])->controller(CategoryController::class)->group(function () {
     Route::get('/', 'index');
     Route::get('/search', 'search');
     Route::post('/store', 'store');
@@ -35,7 +36,7 @@ Route::prefix('category')->middleware('jwt.verify')->controller(CategoryControll
     Route::delete('/{category}', 'destroy');
 });
 
-Route::prefix('unit')->middleware('jwt.verify')->controller(UnitController::class)->group(function () {
+Route::prefix('unit')->middleware(['jwt.verify', 'activation'])->controller(UnitController::class)->group(function () {
     Route::get('/', 'index');
     Route::get('/search', 'search');
     Route::post('/store', 'store');
@@ -43,7 +44,7 @@ Route::prefix('unit')->middleware('jwt.verify')->controller(UnitController::clas
     Route::delete('/{unit}', 'destroy');
 });
 
-Route::prefix('product')->middleware('jwt.verify')->controller(ProductController::class)->group(function () {
+Route::prefix('product')->middleware(['jwt.verify', 'activation'])->controller(ProductController::class)->group(function () {
     Route::get('/', 'index');
     Route::get('/search', 'search');
     Route::post('/store', 'store');
@@ -52,7 +53,7 @@ Route::prefix('product')->middleware('jwt.verify')->controller(ProductController
     Route::delete('/{product}', 'destroy');
 });
 
-Route::prefix('bill')->middleware('jwt.verify')->controller(BillController::class)->group(function () {
+Route::prefix('bill')->middleware(['jwt.verify', 'activation'])->controller(BillController::class)->group(function () {
     Route::get('/', 'index');
     Route::post('/store', 'store');
     Route::get('/{bill}', 'show');
@@ -60,8 +61,10 @@ Route::prefix('bill')->middleware('jwt.verify')->controller(BillController::clas
     Route::delete('/{bill}', 'destroy');
 });
 
-Route::prefix('payment')->middleware('jwt.verify')->controller(PaymentController::class)->group(function () {
+Route::prefix('payment')->middleware(['jwt.verify', 'activation'])->controller(PaymentController::class)->group(function () {
     Route::get('/', 'index');
     Route::post('/store', 'store');
     Route::delete('{payment}', 'destroy');
 });
+
+Route::get('report', [ReportController::class, 'getReport'])->middleware(['jwt.verify', 'activation']);

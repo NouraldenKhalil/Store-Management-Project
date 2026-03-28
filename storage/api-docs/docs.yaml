@@ -2646,3 +2646,114 @@ paths:
                   status_code:
                     type: integer
                     example: 401
+  /report:
+    get:
+      tags:
+        - Report
+      summary: Get system report
+      description: Retrieve comprehensive report including debts, counts of customers, suppliers, bills, products, and total sales within a specified date range.
+      operationId: getReport
+      security:
+        - bearerAuth: [ ]
+      parameters:
+        - name: created_at_from
+          in: query
+          required: false
+          description: "تاريخ البداية (من)"
+          schema:
+            type: string
+            format: date
+            example: "2024-01-01"
+          style: form
+          explode: true
+        - name: created_at_to
+          in: query
+          required: false
+          description: "تاريخ النهاية (إلى)"
+          schema:
+            type: string
+            format: date
+            example: "2024-12-31"
+          style: form
+          explode: true
+      responses:
+        '200':
+          description: Report retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      neg_debts_value:
+                        type: integer
+                        description: "إجمالي الديون السالبة (المبالغ المستحقة)"
+                        example: -1990
+                      pos_debts_value:
+                        type: integer
+                        description: "إجمالي الديون الموجبة (المبالغ المستحقة للشركة)"
+                        example: 2700
+                      customers_count:
+                        type: integer
+                        description: "عدد العملاء"
+                        example: 4
+                      suppliers_count:
+                        type: integer
+                        description: "عدد الموردين"
+                        example: 4
+                      bills_count:
+                        type: integer
+                        description: "عدد الفواتير"
+                        example: 1
+                      products_count:
+                        type: integer
+                        description: "عدد المنتجات"
+                        example: 1
+                      total_sales:
+                        type: integer
+                        description: "إجمالي المبيعات"
+                        example: 1000
+                  message:
+                    type: string
+                    example: "تم الحصول على تقرير"
+                  status_code:
+                    type: integer
+                    example: 200
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error_message:
+                    type: string
+                    example: "بيانات غير صالحة"
+                  status_code:
+                    type: integer
+                    example: 422
+
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error_message:
+                    type: string
+                    example: "غير مصرح بالوصول"
+                  status_code:
+                    type: integer
+                    example: 401

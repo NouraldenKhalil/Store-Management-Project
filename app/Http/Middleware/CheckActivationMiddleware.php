@@ -21,7 +21,7 @@ class CheckActivationMiddleware
     {
         $store = JWTAuth::user();
         if ($store->expire_date >= now()) {
-            $this->sendError('Your account has expired', 403);
+            return $this->sendError('انتهى اشتراكك بالنظام، يجب عليك تجديد الاشتراك.', 403);
         }
         return $next($request);
     }

@@ -46,7 +46,7 @@ trait ImageTrait
             return $image_owner->image;
         }
 
-        return asset('storage/'.ltrim($image_owner->image, '/'));
+        return asset('media/'.ltrim($image_owner->image, '/'));
     }
 
 
@@ -59,7 +59,7 @@ trait ImageTrait
             return $path;
         }
 
-        return asset('storage/'.ltrim($path, '/'));
+        return asset('media/'.ltrim($path, '/'));
     }
 
 }

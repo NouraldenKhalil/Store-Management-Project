@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('owner_name');
             $table->string('phone_number');
             $table->dateTime('expire_date');
+            $table->integer('token_version')->default(1);
             $table->timestamps();
         });
     }

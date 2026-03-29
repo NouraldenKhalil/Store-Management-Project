@@ -18,6 +18,7 @@ Route::prefix('account')->controller(StoreController::class)->group(function () 
     Route::post('/login', 'login');
     Route::post('/logout', 'logout')->middleware('jwt.verify');
 
+
 });
 Route::prefix('contact')->middleware(['jwt.verify', 'activation'])->controller(ContactController::class)->group(function () {
     Route::get('/', 'index');

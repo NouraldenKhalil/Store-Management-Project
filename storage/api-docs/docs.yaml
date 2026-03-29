@@ -2610,9 +2610,18 @@ paths:
       security:
         - bearerAuth: [ ]
       requestBody:
-        required: false
+        required: true
         content:
           multipart/form-data:
+            schema:
+              type: object
+              required:
+                - all_devices
+              properties:
+                all_devices:
+                  type: integer
+                  enum: [ 0, 1 ]
+                  example: 0
       responses:
         '200':
           description: Logout successful

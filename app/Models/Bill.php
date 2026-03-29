@@ -13,7 +13,8 @@ class Bill extends Model
         'contact_id',
         'type',
         'total_value',
-        'created_at'
+        'created_at',
+        'store_id'
     ];
 
     public $timestamps = false;

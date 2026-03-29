@@ -25,15 +25,15 @@ class StoreService
 
     public function getAll()
     {
-         $stores = Store::all();
-         return $this->sendResponse([
-             'stores' => StoreResource::collection($stores)
-         ], 'تم الحصول على جميع الحسابات المسجلة في النظام');
+        $stores = Store::all();
+        return $this->sendResponse([
+            'stores' => StoreResource::collection($stores)
+        ], 'تم الحصول على جميع الحسابات المسجلة في النظام');
     }
 
     public function create(array $inputs)
     {
-        $inputs['days_active'] = (int) $inputs['days_active'];
+        $inputs['days_active'] = (int)$inputs['days_active'];
         $password = Str::password(8, letters: true, numbers: true, symbols: false);
         $inputs['password'] = $password;
         $store = $this->storeRepository->create($inputs);
@@ -62,9 +62,9 @@ class StoreService
 
     public function reactive(array $inputs, Store $store)
     {
-        $inputs['days_active'] = (int) $inputs['days_active'];
+        $inputs['days_active'] = (int)$inputs['days_active'];
         if (now() > $store->expire_date) {
-            $expire_date = now()-> addDays($inputs['days_active']);
+            $expire_date = now()->addDays($inputs['days_active']);
         } else {
             $expire_date = $store->expire_date->addDays($inputs['days_active']);
         }
@@ -80,23 +80,29 @@ class StoreService
             'email' => $inputs['email'],
             'password' => $inputs['password'],
         ];
-        $token = JWTAuth::attempt($credentials);
-        if (! $token) {
+
+        if (!$token = JWTAuth::attempt($credentials)) {
             return $this->sendError('كلمة المرور غير صحيحة', 401);
         }
 
-        $data = [
-            'token' => $token,
-        ];
+        $store = auth()->user();
 
-        return $this->sendResponse($data, 'تم تسجيل الدخول بنجاج.');
+        $token = JWTAuth::claims([
+            'token_version' => $store->token_version
+        ])->fromUser($store);
+
+        return $this->sendResponse(['token' => $token,], 'تم تسجيل الدخول بنجاح.');
     }
 
     public function logout(Request $request)
     {
+        if($request['all_devices']){
+            $store = auth()->user();
+            $store->increment('token_version');
+            return $this->sendResponse([], 'تم تسجيل الخروج من جميع الأجهزة بنجاح.');
+        }
         $token = $request->header('Authorization');
         JWTAuth::invalidate($token);
-
         return $this->sendResponse([], 'تم تسجيل الخروج بنجاج.');
     }
 }

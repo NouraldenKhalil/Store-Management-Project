@@ -111,6 +111,13 @@ class BillRepository
                     $product = $productRepository->find($item->product_id);
                     $productRepository->update_quantity($item->quantity, $product);
                 }
+            } else if ($money_recovery == 1 && $bill->type == BillType::PUBLIC_CUSTOMER->value) {
+                $items = $bill->bill_items;
+                $productRepository = app(ProductRepository::class);
+                foreach ($items as $item) {
+                    $product = $productRepository->find($item->product_id);
+                    $productRepository->update_quantity($item->quantity, $product);
+                }
             }
             $bill->delete();
         });

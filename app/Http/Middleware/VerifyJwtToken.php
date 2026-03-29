@@ -23,7 +23,7 @@ class VerifyJwtToken
             $store = JWTAuth::parseToken()->authenticate();
 
             if (! $store) {
-                return $this->sendError('Unauthenticated', 401);
+                return $this->sendError('يجب عليك إعادة تسجيل دخول المتجر', 401);
             }
 
             $payload = JWTAuth::parseToken()->getPayload();
@@ -33,7 +33,7 @@ class VerifyJwtToken
             }
 
         } catch (JWTException $ex) {
-            return $this->sendError('Unauthenticated', 401);
+            return $this->sendError('يجب عليك إعادة تسجيل دخول المتجر', 401);
         }
 
         return $next($request);

@@ -1026,6 +1026,12 @@ paths:
         - bearerAuth: [ ]
       parameters:
         - in: query
+          name: cursor
+          schema:
+            type: string
+            required: false
+            description: "Cursor for pagination, use to get the next set of results"
+        - in: query
           name: category_id
           schema:
             type: number
@@ -1090,6 +1096,12 @@ paths:
       security:
         - bearerAuth: [ ]
       parameters:
+        - in: query
+          name: cursor
+          schema:
+            type: string
+            required: false
+            description: "Cursor for pagination, use to get the next set of results"
         - in: query
           name: category_id
           schema:

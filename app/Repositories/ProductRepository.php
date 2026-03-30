@@ -50,7 +50,8 @@ class ProductRepository
             $query->where('category_id', $category_id);
         }
         return $query->orderBy('name', 'asc')
-            ->get();
+            ->cursorPaginate(10)
+            ->withQueryString();
     }
 
     public function search($category_id, string $keyword)
@@ -62,6 +63,7 @@ class ProductRepository
         }
         return $query->where('name', 'like', $keyword . '%')
             ->orderBy('name', 'asc')
-            ->get();
+            ->cursorPaginate(10)
+            ->withQueryString();
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Requests\BaseRequest;
 use App\Models\Contact;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class UpdateContactRequest extends BaseRequest
 {
@@ -24,8 +25,16 @@ class UpdateContactRequest extends BaseRequest
      */
     public function rules(): array
     {
+        $contactId = $this->route('contact');
+
         return [
-            'name' => ['sometimes', 'string', Rule::unique('contacts', 'name')->ignore($this->route('contact'))],
+            'name' => [
+                'required',
+                'string',
+                Rule::unique('contacts')->where(function ($query) {
+                    return $query->where('store_id', JWTAuth::user()->id);
+                })->ignore($contactId)
+            ],
             'store_name' => 'sometimes|string',
             'address' => 'sometimes|string',
             'phone_number' => ['sometimes', 'string', Rule::unique('contacts', 'phone_number')->ignore($this->route('contact'))],

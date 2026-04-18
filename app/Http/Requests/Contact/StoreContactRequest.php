@@ -4,6 +4,8 @@ namespace App\Http\Requests\Contact;
 
 use App\Http\Requests\BaseRequest;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class StoreContactRequest extends BaseRequest
 {
@@ -23,7 +25,13 @@ class StoreContactRequest extends BaseRequest
     public function rules(): array
     {
         return [
-            'name' => 'required|string|unique:contacts,name',
+            'name' => [
+                'required',
+                'string',
+                Rule::unique('contacts')->where(function ($query) {
+                    return $query->where('store_id', JWTAuth::user()->id);
+                })
+            ],
             'store_name' => 'nullable|string',
             'address' => 'required|string',
             'phone_number' => 'required|string|unique:contacts,phone_number',

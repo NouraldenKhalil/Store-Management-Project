@@ -5,6 +5,7 @@ namespace App\Http\Requests\Category;
 use App\Http\Requests\BaseRequest;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class UpdateCategoryRequest extends BaseRequest
 {
@@ -23,8 +24,16 @@ class UpdateCategoryRequest extends BaseRequest
      */
     public function rules(): array
     {
+        $categoryId = $this->route('category');
+
         return [
-            'name' => ['sometimes', 'string', Rule::unique('categories', 'name')->ignore($this->route('category'))],
+            'name' => [
+                'required',
+                'string',
+                Rule::unique('categories')->where(function ($query) {
+                    return $query->where('store_id', JWTAuth::user()->id);
+                })->ignore($categoryId)
+            ],
         ];
     }
 }

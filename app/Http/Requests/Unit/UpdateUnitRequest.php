@@ -5,6 +5,7 @@ namespace App\Http\Requests\Unit;
 use App\Http\Requests\BaseRequest;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class UpdateUnitRequest extends BaseRequest
 {
@@ -21,10 +22,26 @@ class UpdateUnitRequest extends BaseRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
+
     public function rules(): array
     {
+        $unitId = $this->route('unit');
+
         return [
-            'name' => ['sometimes', 'string', Rule::unique('units', 'name')->ignore($this->route('unit'))],
+            'name' => [
+                'required',
+                'string',
+                Rule::unique('units')->where(function ($query) {
+                    return $query->where('store_id', $this->store_id);
+                })->ignore($unitId)
+            ],
+            'symbol' => [
+                'required',
+                'string',
+                Rule::unique('units')->where(function ($query) {
+                    return $query->where('store_id', JWTAuth::user()->id);
+                })->ignore($unitId)
+            ],
         ];
     }
 }

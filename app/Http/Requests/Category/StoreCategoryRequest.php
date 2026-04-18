@@ -4,6 +4,8 @@ namespace App\Http\Requests\Category;
 
 use App\Http\Requests\BaseRequest;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class StoreCategoryRequest extends BaseRequest
 {
@@ -22,8 +24,17 @@ class StoreCategoryRequest extends BaseRequest
      */
     public function rules(): array
     {
+        $categoryId = $this->route('category');
+
         return [
-            'name' => 'required|string|unique:categories,name',
+            'name' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('categories')->where(function ($query) {
+                    return $query->where('store_id', JWTAuth::user()->id);
+                })->ignore($categoryId)
+            ],
         ];
     }
 }

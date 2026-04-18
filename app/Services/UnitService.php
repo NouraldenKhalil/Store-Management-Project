@@ -30,6 +30,10 @@ class UnitService
 
     public function deleteUnit(Unit $unit)
     {
+        $product_count = $unit->products()->count();
+        if($product_count > 0){
+            return  $this->sendError("لا يمكن حذف الواحدة لوجود منتجات مرتبطة به", 403);
+        }
         $this->unitRepository->delete($unit);
         return $this->sendResponse([], 'تم حذف الوحدة بنجاح');
     }

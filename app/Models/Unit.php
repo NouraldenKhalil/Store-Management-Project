@@ -12,4 +12,9 @@ class Unit extends Model
     use SoftDeletes;
 
     protected $fillable = ['name', 'symbol', 'store_id'];
+
+    public function products()
+    {
+        return $this->hasMany(Product::class);
+    }
 }

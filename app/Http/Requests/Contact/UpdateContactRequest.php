@@ -38,6 +38,7 @@ class UpdateContactRequest extends BaseRequest
             'store_name' => 'sometimes|string',
             'address' => 'sometimes|string',
             'phone_number' => ['sometimes', 'string', Rule::unique('contacts', 'phone_number')->ignore($this->route('contact'))],
+            'type' => 'sometimes|in:زبون ومورد',
         ];
     }
 }

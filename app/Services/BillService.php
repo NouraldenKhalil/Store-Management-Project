@@ -36,7 +36,14 @@ class BillService
             'bill_items',
             'bill_items.product',
             'bill_items.product.category',
-            'bill_items.product.unit'
+            'bill_items.product.unit',
+            // المرتجعات (§3.5) — يعتمد عليها BillResource في بناء returned_quantities
+            'returns' => function ($query) {
+                $query->orderBy('created_at', 'desc');
+            },
+            'returns.contact',
+            'returns.items',
+            'returns.items.product',
         ]);
 
         $data = [
@@ -49,6 +56,12 @@ class BillService
         $this->billRepository->create($inputs);
         return $this->sendResponse([], 'تم إضافة الفاتورة بنجاح', 201);
     }
+    public function updateNote(array $inputs, Bill $bill)
+    {
+        $this->billRepository->update(['note' => $inputs['note'] ?? null], $bill);
+        return $this->sendResponse([], 'تم تحديث ملاحظة الفاتورة');
+    }
+
  public function deleteBill(array $inputs, Bill $bill)
     {
         $this->billRepository->delete($inputs['money_recovery'], $bill);

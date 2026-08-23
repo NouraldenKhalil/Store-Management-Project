@@ -22,7 +22,7 @@ class getContactsRequest extends BaseRequest
     public function rules(): array
     {
         return [
-            'type' => 'sometimes|in:زبون,مورد',
+            'type' => 'sometimes|in:زبون,مورد,زبون ومورد',
         ];
     }
 }

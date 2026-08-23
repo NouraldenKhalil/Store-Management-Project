@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Payment;
 
+use App\enums\PaymentDirection;
 use App\Http\Requests\BaseRequest;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StorePaymentRequest extends BaseRequest
 {
@@ -25,6 +27,7 @@ class StorePaymentRequest extends BaseRequest
         return [
             'contact_id' => 'required|exists:contacts,id',
             'value' => 'required|numeric',
+            'direction' => ['required', Rule::in(PaymentDirection::values())],
             'created_at' => [
                 'required',
                 'date',

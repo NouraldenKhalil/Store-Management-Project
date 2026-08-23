@@ -17,6 +17,7 @@ class Contact extends Model
         'phone_number',
         'address',
         'type',
+        'opening_balance',
         'debts_value',
         'store_id'
     ];

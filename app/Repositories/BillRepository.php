@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\enums\BillType;
+use App\enums\PaymentDirection;
 use App\Exceptions\NotAvailableDeleteException;
 use App\Models\Bill;
 use App\Models\Payment;
@@ -53,10 +54,15 @@ class BillRepository
                     $contact = $contactRepository->find($data['contact_id']);
                     $contactRepository->update_debts_value(-$totalValue, $contact);
                 }
-            } else {
+            } else if ($bill->type != BillType::PUBLIC_CUSTOMER->value) {
+                // فاتورة الزبون العام لا تُنشئ سجل دفعة أبداً (تُحتسب في الصندوق من جدول الفواتير)
                 $paymentData = [
                     'contact_id' => $data['contact_id'],
+                    'bill_id' => $bill->id,
                     'value' => $totalValue,
+                    'direction' => $bill->type == BillType::SUPPLIER->value
+                        ? PaymentDirection::OUT->value
+                        : PaymentDirection::IN->value,
                     'created_at' => $data['created_at'],
                     'store_id' => $data['store_id'],
                 ];

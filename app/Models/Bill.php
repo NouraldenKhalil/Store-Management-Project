@@ -13,6 +13,7 @@ class Bill extends Model
         'contact_id',
         'type',
         'total_value',
+        'note',
         'created_at',
         'store_id'
     ];
@@ -25,5 +26,9 @@ class Bill extends Model
 
     public function bill_items() {
         return $this->hasMany(Bill_item::class);
+    }
+
+    public function returns() {
+        return $this->hasMany(BillReturn::class);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\enums\ContactType;
+use App\enums\PaymentDirection;
 use App\Models\Payment;
 use Illuminate\Support\Facades\DB;
 use Tymon\JWTAuth\Facades\JWTAuth;
@@ -15,12 +16,13 @@ class PaymentRepository
             $payment = Payment::create($data);
 
             $contact = $payment->contact;
-            if($contact->type == ContactType::CUSTOMER->value) {
+            // أثر الدفعة يُشتق من اتجاهها لا من نوع جهة الاتصال (§0.2)
+            if ($payment->direction == PaymentDirection::IN->value) {
                 $contactRepository = app(ContactRepository::class);
-                $contactRepository->update_debts_value( $payment->value, $contact);
-            } else if ($contact->type == ContactType::SUPPLIER->value) {
+                $contactRepository->update_debts_value($payment->value, $contact);
+            } else if ($payment->direction == PaymentDirection::OUT->value) {
                 $contactRepository = app(ContactRepository::class);
-                $contactRepository->update_debts_value( -($payment->value), $contact);
+                $contactRepository->update_debts_value(-($payment->value), $contact);
             }
             return $payment;
         });
@@ -41,7 +43,7 @@ class PaymentRepository
 
         if (!empty($filters['contact_type'])) {
             $query->whereHas('contact', function ($subQuery) use ($filters) {
-                $subQuery->where('type', $filters['contact_type']);
+                $subQuery->whereIn('type', [$filters['contact_type'], ContactType::BOTH->value]);
             });
         }
 
@@ -63,9 +65,10 @@ class PaymentRepository
             $contact_id = $payment->contact_id;
             $contactRepository = app(ContactRepository::class);
             $contact = $contactRepository->find($contact_id);
-            if ($money_recovery == 1 && $contact->type == ContactType::CUSTOMER->value) {
+            // عكس أثر الدفعة اعتماداً على اتجاهها (§0.2)
+            if ($money_recovery == 1 && $payment->direction == PaymentDirection::IN->value) {
                 $contactRepository->update_debts_value(-($payment_value), $contact);
-            } else if ($money_recovery == 1 && $contact->type == ContactType::SUPPLIER->value) {
+            } else if ($money_recovery == 1 && $payment->direction == PaymentDirection::OUT->value) {
                 $contactRepository->update_debts_value($payment_value, $contact);
             }
             $payment->delete();

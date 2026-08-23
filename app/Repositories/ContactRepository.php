@@ -16,6 +16,8 @@ class ContactRepository
     public function create(array $data)
     {
         $data['store_id'] = JWTAuth::user()->id;
+        $data['opening_balance'] = $data['opening_balance'] ?? 0;
+        $data['debts_value'] = $data['opening_balance'];
         return Contact::create($data);
     }
 
@@ -39,7 +41,7 @@ class ContactRepository
         $query = Contact::query()
             ->where('store_id', JWTAuth::user()->id);
         if ($type != null) {
-            $query = $query->where('type', $type);
+            $query = $query->whereIn('type', [$type, ContactType::BOTH->value]);
         }
         return $query->orderBy('name', 'asc')->get();
     }
@@ -55,7 +57,7 @@ class ContactRepository
         $query = Contact::query()
             ->where('store_id', JWTAuth::user()->id);
         if ($type != null) {
-            $query = $query->where('type', $type);
+            $query = $query->whereIn('type', [$type, ContactType::BOTH->value]);
         }
         return $query->whereAny($search_fields, 'like', $keyword . '%')
             ->orderBy('name', 'asc')

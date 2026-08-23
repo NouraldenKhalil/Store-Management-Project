@@ -11,7 +11,9 @@ class Payment extends Model
 
     protected $fillable = [
         'contact_id',
+        'bill_id',
         'value',
+        'direction',
         'created_at',
         'store_id'
     ];
@@ -20,5 +22,9 @@ class Payment extends Model
 
     public function contact() {
         return $this->belongsTo(Contact::class);
+    }
+
+    public function bill() {
+        return $this->belongsTo(Bill::class);
     }
 }

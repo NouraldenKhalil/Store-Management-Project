@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\enums\ContactType;
 use App\Http\Resources\BillResource;
 use App\Http\Resources\ContactResource;
 use App\Http\Resources\PaymentResource;
@@ -72,6 +73,15 @@ class ContactService
 
     public function updateContact(array $inputs, Contact $contact)
     {
+        // §4.4: يُسمح فقط برفع (زبون) أو (مورد) إلى (زبون ومورد)
+        if (isset($inputs['type']) && $inputs['type'] != $contact->type) {
+            $isUpgrade = $inputs['type'] == ContactType::BOTH->value
+                && in_array($contact->type, [ContactType::CUSTOMER->value, ContactType::SUPPLIER->value]);
+            if (!$isUpgrade) {
+                return $this->sendError('لا يمكن تغيير نوع جهة الاتصال بهذا الشكل', 422);
+            }
+        }
+
         $this->contactRepository->update($inputs, $contact);
         return $this->sendResponse([], 'تم تحديث بيانات العميل بنجاح', 201);
     }

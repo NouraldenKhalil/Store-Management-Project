@@ -2,16 +2,16 @@
 
 namespace App\Http\Requests\Bill;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\BaseRequest;
 
-class UpdateBillRequest extends FormRequest
+class UpdateBillRequest extends BaseRequest
 {
     /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -22,7 +22,7 @@ class UpdateBillRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'note' => 'nullable|string',
         ];
     }
 }

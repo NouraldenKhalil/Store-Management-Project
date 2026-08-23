@@ -35,7 +35,8 @@ class StoreContactRequest extends BaseRequest
             'store_name' => 'nullable|string',
             'address' => 'required|string',
             'phone_number' => 'required|string|unique:contacts,phone_number',
-            'type' => 'required|in:زبون,مورد',
+            'type' => 'required|in:زبون,مورد,زبون ومورد',
+            'opening_balance' => 'nullable|numeric',
         ];
     }
 }

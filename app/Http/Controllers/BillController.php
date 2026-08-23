@@ -30,6 +30,10 @@ class BillController extends Controller
         return $this->billService->getBill($bill);
     }
 
+    public function updateNote(UpdateBillRequest $request, Bill $bill) {
+        return $this->billService->updateNote($request->validated(), $bill);
+    }
+
     public function destroy(DeleteBillRequest $request, Bill $bill) {
         return $this->billService->deleteBill($request->validated(), $bill);
     }

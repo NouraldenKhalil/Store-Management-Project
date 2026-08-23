@@ -32,6 +32,10 @@ class CategoryService
 
     public function deleteCategory(Category $category)
     {
+        $product_count = $category->products()->count();
+        if($product_count > 0){
+            return  $this->sendError("لا يمكن حذف الصنف لوجود منتجات مرتبطة به", 403);
+        }
         $this->categoryRepository->delete($category);
         return $this->sendResponse([], 'تم حذف الصنف بنجاح');
     }

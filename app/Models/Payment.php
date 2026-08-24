@@ -14,6 +14,7 @@ class Payment extends Model
         'bill_id',
         'value',
         'direction',
+        'note',
         'created_at',
         'store_id'
     ];

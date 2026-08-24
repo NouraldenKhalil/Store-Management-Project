@@ -28,6 +28,7 @@ class StorePaymentRequest extends BaseRequest
             'contact_id' => 'required|exists:contacts,id',
             'value' => 'required|numeric',
             'direction' => ['required', Rule::in(PaymentDirection::values())],
+            'note' => 'nullable|string|max:255',
             'created_at' => [
                 'required',
                 'date',

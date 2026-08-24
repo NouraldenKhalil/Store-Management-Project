@@ -50,10 +50,16 @@ class ReportService
             ->where('created_at', '<=', $inputs['created_at_to'])
             ->count();
 
-        $products_count = $store->products
+        $products = $store->products
             ->where('created_at', '>=', $inputs['created_at_from'])
-            ->where('created_at', '<=', $inputs['created_at_to'])
-            ->count();
+            ->where('created_at', '<=', $inputs['created_at_to']);
+        $products_count = $products->count();
+
+        // القيمة الإجمالية لبضاعة المخزن = مجموع (الكمية × السعر) لكل منتج
+        $products_total_value = 0;
+        foreach ($products as $product) {
+            $products_total_value += $product['quantity'] * $product['price'];
+        }
 
         $bills = $store->bills
             ->where('created_at', '>=', $inputs['created_at_from'])
@@ -72,6 +78,7 @@ class ReportService
             'suppliers_count' => $suppliers_count,
             'bills_count' => $bills_count,
             'products_count' => $products_count,
+            'products_total_value' => $products_total_value,
             'total_sales' => $total_sales,
         ];
         return $this->sendResponse($data, 'تم الحصول على تقرير');

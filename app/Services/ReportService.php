@@ -50,15 +50,17 @@ class ReportService
             ->where('created_at', '<=', $inputs['created_at_to'])
             ->count();
 
-        $products = $store->products
+        $products_count = $store->products
             ->where('created_at', '>=', $inputs['created_at_from'])
-            ->where('created_at', '<=', $inputs['created_at_to']);
-        $products_count = $products->count();
+            ->where('created_at', '<=', $inputs['created_at_to'])
+            ->count();
 
-        // القيمة الإجمالية لبضاعة المخزن = مجموع (الكمية × السعر) لكل منتج
+        // قيمة بضاعة المخزن = مجموع (الكمية × السعر) لكل منتج.
+        // لا تُفلتر بالتاريخ: هذه لقطة لقيمة المخزون الموجود الآن، وليست
+        // حركة ضمن فترة — فلترتها بتاريخ الإنشاء تعطي رقماً بلا معنى.
         $products_total_value = 0;
-        foreach ($products as $product) {
-            $products_total_value += $product['quantity'] * $product['price'];
+        foreach ($store->products as $product) {
+            $products_total_value += $product->quantity * $product->price;
         }
 
         $bills = $store->bills

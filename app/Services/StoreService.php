@@ -17,10 +17,14 @@ class StoreService
     use ApiResponseTrait;
 
     private StoreRepository $storeRepository;
+    private AdminStoreService $adminStoreService;
 
-    public function __construct(StoreRepository $storeRepository)
-    {
+    public function __construct(
+        StoreRepository $storeRepository,
+        AdminStoreService $adminStoreService
+    ) {
         $this->storeRepository = $storeRepository;
+        $this->adminStoreService = $adminStoreService;
     }
 
     public function getAll()
@@ -33,44 +37,19 @@ class StoreService
 
     public function create(array $inputs)
     {
-        $inputs['days_active'] = (int)$inputs['days_active'];
-        $password = Str::password(8, letters: true, numbers: true, symbols: false);
-        $inputs['password'] = $password;
-        $store = $this->storeRepository->create($inputs);
-        $store->notify(new SendAccountInfoNotification([
-            'email' => $inputs['email'],
-            'password' => $password,
-        ]));
+        $this->adminStoreService->createStore($inputs);
         return $this->sendResponse([], 'تم إنشاء الحساب بنجاح', 201);
     }
 
     public function resetPassword(array $inputs, Store $store)
     {
-        if (isset($inputs['password'])) {
-            $password = $inputs['password'];
-        } else {
-            $password = Str::password(8, letters: true, numbers: true, symbols: false);
-        }
-        $inputs['password'] = Hash::make($password);
-        $this->storeRepository->update($inputs, $store);
-        $store->notify(new SendAccountInfoNotification([
-            'email' => $store->email,
-            'password' => $password,
-        ]));
+        $this->adminStoreService->resetPassword($store, $inputs['password'] ?? null);
         return $this->sendResponse([], 'تم تغيير كلمة السر بنجاح');
     }
 
     public function reactive(array $inputs, Store $store)
     {
-        $inputs['days_active'] = (int)$inputs['days_active'];
-        if (now() > $store->expire_date) {
-            $expire_date = now()->addDays($inputs['days_active']);
-        } else {
-            $expire_date = $store->expire_date->addDays($inputs['days_active']);
-        }
-        $this->storeRepository->update([
-            'expire_date' => $expire_date,
-        ], $store);
+        $this->adminStoreService->extendSubscription($store, (int) $inputs['days_active']);
         return $this->sendResponse([], 'تم تجديد فترة صلاحية الحساب');
     }
 

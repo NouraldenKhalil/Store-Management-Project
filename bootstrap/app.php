@@ -17,7 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'jwt.verify' => \App\Http\Middleware\VerifyJwtToken::class,
-            'activation' => \App\Http\Middleware\CheckActivationMiddleware::class
+            'activation' => \App\Http\Middleware\CheckActivationMiddleware::class,
+            'admin.auth' => \App\Http\Middleware\AdminAuthMiddleware::class,
             ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

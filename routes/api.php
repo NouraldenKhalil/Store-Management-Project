@@ -14,14 +14,20 @@ use App\Http\Controllers\UnitController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('account')->controller(StoreController::class)->group(function () {
-    Route::get('', 'index');
-    Route::post('', 'create');
-    Route::post('/reset-password/{store}', 'resetPassword');
-    Route::post('/reactive-account/{store}', 'reactive');
+    // مسارات إدارة الحسابات: كانت مفتوحة للعموم بلا أي مصادقة، فكان بإمكان
+    // أي شخص قراءة كل المتاجر أو تصفير كلمة سر أي متجر أو تمديد اشتراكه.
+    // صارت الآن خلف جلسة مدير النظام نفسها التي تحمي لوحة التحكم.
+    // ('web' لازمة هنا لأن مسارات الـ API في لارافيل بلا جلسات افتراضياً)
+    Route::middleware(['web', 'admin.auth'])->group(function () {
+        Route::get('', 'index');
+        Route::post('', 'create');
+        Route::post('/reset-password/{store}', 'resetPassword');
+        Route::post('/reactive-account/{store}', 'reactive');
+    });
+
+    // دخول وخروج المتاجر — عامة بطبيعتها
     Route::post('/login', 'login');
     Route::post('/logout', 'logout')->middleware('jwt.verify');
-
-
 });
 Route::prefix('contact')->middleware(['jwt.verify', 'activation'])->controller(ContactController::class)->group(function () {
     Route::get('/', 'index');

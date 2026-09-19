@@ -92,15 +92,22 @@ return new class extends Migration
         foreach (array_chunk($pairs, self::CHUNK, true) as $chunk) {
             DB::transaction(function () use ($chunk) {
                 foreach ($chunk as $paymentId => $billId) {
-                    // الشرطان يحميان من ربط مزدوج إن تغيّرت البيانات أثناء التشغيل
+                    // الشرطان يحميان من ربط مزدوج إن تغيّرت البيانات أثناء التشغيل.
+                    //
+                    // فحص «الفاتورة مربوطة مسبقاً» استعلام مستقل عمداً: MySQL يرفض
+                    // UPDATE على جدول مع subquery من الجدول نفسه (خطأ 1093)، بينما
+                    // MariaDB يقبله — فكان الشكل السابق ينجح محلياً ويفشل على الإنتاج.
+                    $billAlreadyLinked = DB::table('payments')
+                        ->where('bill_id', $billId)
+                        ->exists();
+
+                    if ($billAlreadyLinked) {
+                        continue;
+                    }
+
                     DB::table('payments')
                         ->where('id', $paymentId)
                         ->whereNull('bill_id')
-                        ->whereNotExists(function ($query) use ($billId) {
-                            $query->select(DB::raw(1))
-                                ->from('payments as linked')
-                                ->where('linked.bill_id', $billId);
-                        })
                         ->update(['bill_id' => $billId]);
                 }
             });

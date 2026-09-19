@@ -105,6 +105,28 @@
         .alert ul { margin: 6px 0 0; padding-inline-start: 18px; }
         .muted { color: var(--muted); font-size: 13px; }
         .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+        .cred-card { border: 2px solid var(--primary); background: #f7f8fd; }
+        .cred-grid {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 8px 14px;
+            align-items: center;
+        }
+        .cred-value {
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 16px;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 6px 10px;
+            justify-self: start;
+            user-select: all;
+            word-break: break-all;
+        }
+        .cred-password { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+        .cred-note { margin: 12px 0 0; font-size: 14px; font-weight: 600; }
+        .cred-ok { color: var(--green); }
+        .cred-warn { color: var(--red); }
         .inline-form { display: inline; }
     </style>
 </head>

@@ -34,21 +34,29 @@ class AdminStoreController extends Controller
 
         $stores = $query->get();
 
-        return view('admin.stores.index', [
-            'stores' => $stores,
-            'keyword' => $keyword,
-            'activeCount' => $stores->where('expire_date', '>', now())->count(),
-            'expiredCount' => $stores->where('expire_date', '<=', now())->count(),
-        ]);
+        // الصفحة قد تحمل كلمة سر معروضة لمرة واحدة (بعد إنشاء حساب أو تعيين
+        // كلمة سر جديدة) — no-store يمنع المتصفح من حفظها فتعود بزر الرجوع.
+        return response()
+            ->view('admin.stores.index', [
+                'stores' => $stores,
+                'keyword' => $keyword,
+                'activeCount' => $stores->where('expire_date', '>', now())->count(),
+                'expiredCount' => $stores->where('expire_date', '<=', now())->count(),
+            ])
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private')
+            ->header('Pragma', 'no-cache');
     }
 
     public function store(CreateStoreRequest $request)
     {
         $result = $this->adminStoreService->createStore($request->validated());
 
-        return redirect()
-            ->route('admin.stores.index')
-            ->with('status', 'تم إنشاء حساب "' . $result['store']->name . '" وأُرسلت بياناته إلى ' . $result['store']->email);
+        return $this->redirectWithCredentials(
+            'تم إنشاء حساب',
+            $result['store'],
+            $result['password'],
+            $result['mail_sent']
+        );
     }
 
     public function extend(ExtendSubscriptionRequest $request, Store $store)
@@ -65,11 +73,31 @@ class AdminStoreController extends Controller
 
     public function resetPassword(Store $store)
     {
-        $this->adminStoreService->resetPassword($store);
+        $result = $this->adminStoreService->resetPassword($store);
 
+        return $this->redirectWithCredentials(
+            'تم تعيين كلمة سر جديدة لحساب',
+            $store,
+            $result['password'],
+            $result['mail_sent']
+        );
+    }
+
+    /**
+     * يعرض كلمة السر للمدير مرة واحدة: flash تبقى للطلب التالي فقط، فتختفي
+     * عند أي تحديث للصفحة بعد ذلك.
+     */
+    private function redirectWithCredentials(string $title, Store $store, string $password, bool $mailSent)
+    {
         return redirect()
             ->route('admin.stores.index')
-            ->with('status', 'تم تعيين كلمة سر جديدة لـ "' . $store->name . '" وإرسالها إلى ' . $store->email);
+            ->with('credentials', [
+                'title' => $title,
+                'name' => $store->name,
+                'email' => $store->email,
+                'password' => $password,
+                'mail_sent' => $mailSent,
+            ]);
     }
 
     public function suspend(Store $store)

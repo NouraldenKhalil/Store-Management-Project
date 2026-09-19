@@ -4,6 +4,79 @@
 
 @section('content')
 
+    @if (session('credentials'))
+        @php $cred = session('credentials'); @endphp
+        <div class="card cred-card" id="credentials-card">
+            <h2>🔑 {{ $cred['title'] }} «{{ $cred['name'] }}»</h2>
+
+            <div class="cred-grid">
+                <span class="muted">البريد الإلكتروني</span>
+                <code class="cred-value" id="cred-email" dir="ltr">{{ $cred['email'] }}</code>
+
+                <span class="muted">كلمة السر</span>
+                <code class="cred-value cred-password" id="cred-password" dir="ltr">{{ $cred['password'] }}</code>
+            </div>
+
+            <div class="actions" style="margin-top: 12px;">
+                <button type="button" class="btn btn-sm" data-copy="password">نسخ كلمة السر</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-copy="both">نسخ بيانات الدخول</button>
+            </div>
+
+            @if ($cred['mail_sent'])
+                <p class="cred-note cred-ok">✓ أُرسلت البيانات أيضاً إلى بريد المالك.</p>
+            @else
+                <p class="cred-note cred-warn">⚠ تعذّر إرسال الإيميل — أعطِ المالك كلمة السر بنفسك.</p>
+            @endif
+            <p class="muted" style="margin: 4px 0 0;">
+                لن تظهر كلمة السر مرة أخرى بعد تحديث الصفحة — انسخها الآن.
+            </p>
+        </div>
+
+        <script>
+            (function () {
+                var card = document.getElementById('credentials-card');
+
+                // navigator.clipboard يعمل على HTTPS فقط، والخادم الحالي HTTP،
+                // فالبديل: نص مخفي يُحدَّد ثم execCommand('copy').
+                function copyText(text) {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        return navigator.clipboard.writeText(text);
+                    }
+                    return new Promise(function (resolve, reject) {
+                        var area = document.createElement('textarea');
+                        area.value = text;
+                        area.setAttribute('readonly', '');
+                        area.style.position = 'fixed';
+                        area.style.opacity = '0';
+                        document.body.appendChild(area);
+                        area.select();
+                        var ok = false;
+                        try { ok = document.execCommand('copy'); } catch (e) {}
+                        document.body.removeChild(area);
+                        ok ? resolve() : reject();
+                    });
+                }
+
+                card.querySelectorAll('[data-copy]').forEach(function (button) {
+                    var original = button.textContent;
+                    button.addEventListener('click', function () {
+                        var email = document.getElementById('cred-email').textContent.trim();
+                        var password = document.getElementById('cred-password').textContent.trim();
+                        var text = button.dataset.copy === 'both'
+                            ? 'البريد الإلكتروني: ' + email + '\nكلمة السر: ' + password
+                            : password;
+                        copyText(text).then(function () {
+                            button.textContent = 'تم النسخ ✓';
+                        }, function () {
+                            button.textContent = 'تعذّر النسخ — حدّدها يدوياً';
+                        });
+                        setTimeout(function () { button.textContent = original; }, 2000);
+                    });
+                });
+            })();
+        </script>
+    @endif
+
     <div class="card">
         <h2>إنشاء حساب جديد</h2>
         <form method="POST" action="{{ route('admin.stores.store') }}">

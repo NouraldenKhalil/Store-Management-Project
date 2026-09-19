@@ -29,7 +29,10 @@ class AdminStoreService
     /**
      * إنشاء حساب متجر جديد بكلمة سر مولّدة، وإرسالها إلى بريد المالك.
      *
-     * @return array{store: Store, password: string}
+     * فشل الإيميل لا يُفشل العملية (انظر sendCredentials)، وكلمة السر
+     * تُرجَع ليعرضها المدير — فهي المرجع حتى لو لم يصل الإيميل.
+     *
+     * @return array{store: Store, password: string, mail_sent: bool}
      */
     public function createStore(array $inputs): array
     {
@@ -39,21 +42,19 @@ class AdminStoreService
 
         $store = $this->storeRepository->create($inputs);
 
-        $store->notify(new SendAccountInfoNotification([
-            'email' => $inputs['email'],
-            'password' => $password,
-        ]));
+        $mailSent = $this->sendCredentials($store, $inputs['email'], $password);
 
-        return ['store' => $store, 'password' => $password];
+        return ['store' => $store, 'password' => $password, 'mail_sent' => $mailSent];
     }
 
     /**
      * تعيين كلمة سر جديدة وإرسالها إلى بريد المتجر.
      * إن لم تُمرَّر كلمة سر تُولَّد واحدة عشوائية.
      *
-     * @return string كلمة السر الجديدة كنص صريح (لعرضها مرة واحدة عند الحاجة)
+     * @return array{password: string, mail_sent: bool} كلمة السر الجديدة كنص
+     *         صريح (لعرضها مرة واحدة) وهل وصل الإيميل
      */
-    public function resetPassword(Store $store, ?string $password = null): string
+    public function resetPassword(Store $store, ?string $password = null): array
     {
         $password = $password ?: $this->generatePassword();
 
@@ -62,12 +63,9 @@ class AdminStoreService
             $store
         );
 
-        $store->notify(new SendAccountInfoNotification([
-            'email' => $store->email,
-            'password' => $password,
-        ]));
+        $mailSent = $this->sendCredentials($store, $store->email, $password);
 
-        return $password;
+        return ['password' => $password, 'mail_sent' => $mailSent];
     }
 
     /**
@@ -100,6 +98,30 @@ class AdminStoreService
             'expire_date' => now(),
             'token_version' => $store->token_version + 1,
         ], $store);
+    }
+
+    /**
+     * يرسل بيانات الدخول بالإيميل ويعيد نجاح الإرسال.
+     *
+     * الإشعار يُرسل مباشرة (ليس في طابور)، فأي عطل في خادم البريد كان يرمي
+     * استثناءً **بعد** حفظ الحساب أو تغيير كلمة السر — فيحصل المدير على خطأ
+     * 500 وكلمة سر لا يعرفها أحد (ومع «كلمة سر جديدة» يُقفل الحساب على صاحبه).
+     * الآن يُسجَّل العطل ويكمل الطلب، وكلمة السر تُعرض للمدير.
+     */
+    private function sendCredentials(Store $store, string $email, string $password): bool
+    {
+        try {
+            $store->notify(new SendAccountInfoNotification([
+                'email' => $email,
+                'password' => $password,
+            ]));
+
+            return true;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
     }
 
     private function generatePassword(): string

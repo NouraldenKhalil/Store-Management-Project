@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Bill\DeleteBillRequest;
+use App\Http\Requests\Bill\EditBillRequest;
 use App\Http\Requests\Bill\GetBillsRequest;
 use App\Http\Requests\Bill\StoreBillRequest;
 use App\Http\Requests\Bill\UpdateBillRequest;
 use App\Models\Bill;
 use App\Services\BillService;
-use Illuminate\Http\Request;
 
 class BillController extends Controller
 {
@@ -28,6 +28,10 @@ class BillController extends Controller
 
     public function show(Bill $bill) {
         return $this->billService->getBill($bill);
+    }
+
+    public function update(EditBillRequest $request, Bill $bill) {
+        return $this->billService->updateBill($request->validated(), $bill);
     }
 
     public function updateNote(UpdateBillRequest $request, Bill $bill) {

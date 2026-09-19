@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToStore;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Bill extends Model
 {
     use HasFactory;
+    use BelongsToStore;
 
     protected $fillable = [
         'contact_id',
@@ -28,7 +30,13 @@ class Bill extends Model
         return $this->hasMany(Bill_item::class);
     }
 
+    // مرتجعات قديمة مربوطة بالفاتورة (قبل 1.3.0) — المرتجع الجديد مستقل
     public function returns() {
         return $this->hasMany(BillReturn::class);
+    }
+
+    // الدفعة التلقائية للفاتورة المدفوعة (payments.bill_id)
+    public function payment() {
+        return $this->hasOne(Payment::class, 'bill_id');
     }
 }

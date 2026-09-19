@@ -3,10 +3,7 @@
 namespace App\Http\Requests\Contact;
 
 use App\Http\Requests\BaseRequest;
-use App\Models\Contact;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-use Tymon\JWTAuth\Facades\JWTAuth;
+use App\Support\Tenant;
 
 class UpdateContactRequest extends BaseRequest
 {
@@ -31,13 +28,16 @@ class UpdateContactRequest extends BaseRequest
             'name' => [
                 'required',
                 'string',
-                Rule::unique('contacts')->where(function ($query) {
-                    return $query->where('store_id', JWTAuth::user()->id);
-                })->ignore($contactId)
+                Tenant::unique('contacts', 'name')->ignore($contactId),
             ],
             'store_name' => 'sometimes|string',
             'address' => 'sometimes|string',
-            'phone_number' => ['sometimes', 'string', Rule::unique('contacts', 'phone_number')->ignore($this->route('contact'))],
+            // رقم الهاتف فريد داخل المتجر فقط (§3.9)
+            'phone_number' => [
+                'sometimes',
+                'string',
+                Tenant::unique('contacts', 'phone_number')->ignore($contactId),
+            ],
             'type' => 'sometimes|in:زبون ومورد',
         ];
     }

@@ -4,5 +4,8 @@
     "Unit not found": "الوحدة غير موجودة",
     "Product not found": "المنتج غير موجود",
     "Bill not found": "الفاتورة غير موجودة",
-    "Payment not found": "الدفعة غير موجودة"
+    "Payment not found": "الدفعة غير موجودة",
+    "Expense not found": "الحركة غير موجودة",
+    "BillReturn not found": "المرتجع غير موجود",
+    "OpeningBalance not found": "الرصيد السابق غير موجود"
 }

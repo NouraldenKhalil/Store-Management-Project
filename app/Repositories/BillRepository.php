@@ -6,53 +6,83 @@ use App\enums\BillType;
 use App\enums\PaymentDirection;
 use App\Exceptions\NotAvailableDeleteException;
 use App\Models\Bill;
+use App\Models\Contact;
 use App\Models\Payment;
+use App\Models\Product;
 use Illuminate\Support\Facades\DB;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
+/**
+ * قواعد الفاتورة (مواصفات 1.3.0):
+ *
+ * مجموع السطر (§0.3): quantity × price − discount · total_value = Σ مجموع السطور.
+ *
+ * التكلفة (§3.2):
+ *   سطر شراء (مورد)  → متوسط متحرك على products.cost_price قبل زيادة المخزون، و bill_items.cost = null
+ *   سطر بيع (زبون)   → bill_items.cost = products.cost_price لحظة الحفظ
+ *
+ * الرصيد (§0.1): غير مدفوعة: مورد += total · زبون خاص −= total · زبون عام لا شيء.
+ *                 مدفوعة: لا أثر على الرصيد، تُنشأ دفعة مرتبطة بـ bill_id بدلاً من ذلك.
+ *
+ * NotAvailableDeleteException هو الاستثناء المسجَّل في bootstrap/app.php الذي يُصيّر
+ * مغلّف الخطأ (success=false + error_message + 422)، لذلك تُرمى عبره أخطاء العمل هنا.
+ */
 class BillRepository
 {
     public function create(array $data)
     {
         return DB::transaction(function () use ($data) {
             $data['store_id'] = JWTAuth::user()->id;
-            $totalValue = $this->calculateTotalValue($data['items']);
+            $lines = $this->normalizeLines($data['items']);
+            $totalValue = $this->calculateTotalValue($lines);
+            $isSupplier = $data['type'] == BillType::SUPPLIER->value;
 
             $bill = Bill::create([
                 'contact_id' => $data['contact_id'] ?? null,
                 'type' => $data['type'],
                 'total_value' => $totalValue,
+                'note' => $data['note'] ?? null,
                 'created_at' => $data['created_at'],
                 'store_id' => $data['store_id'],
             ]);
 
             $billItemRepository = app(BillItemRepository::class);
-            foreach ($data['items'] as $itemData) {
+            $productRepository = app(ProductRepository::class);
+            foreach ($lines as $line) {
+                $product = $this->lockProduct($productRepository, $line['product_id']);
+
+                if ($isSupplier) {
+                    // §3.2: المتوسط المتحرك يُحسب قبل زيادة المخزون
+                    $productRepository->applyPurchaseCost(
+                        $product,
+                        $line['quantity'],
+                        $line['total'] / $line['quantity']
+                    );
+                    $cost = null;
+                } else {
+                    $cost = (float) ($product->cost_price ?? 0);
+                }
+
                 $billItemRepository->create([
                     'bill_id' => $bill->id,
-                    'product_id' => $itemData['product_id'],
-                    'quantity' => $itemData['quantity'],
-                    'price' => $itemData['price'],
+                    'product_id' => $line['product_id'],
+                    'quantity' => $line['quantity'],
+                    'price' => $line['price'],
+                    'discount' => $line['discount'],
+                    'cost' => $cost,
                 ]);
 
-                $productRepository = app(ProductRepository::class);
-                $product = $productRepository->find($itemData['product_id']);
-                if ($bill->type == BillType::SUPPLIER->value) {
-                    $productRepository->update_quantity($itemData['quantity'], $product);
-                } else {
-                    $productRepository->update_quantity(-($itemData['quantity']), $product);
-                }
+                $productRepository->update_quantity(
+                    $isSupplier ? $line['quantity'] : -$line['quantity'],
+                    $product
+                );
             }
 
             if ($data['paid'] == 0) {
                 if ($bill->type == BillType::SUPPLIER->value) {
-                    $contactRepository = app(ContactRepository::class);
-                    $contact = $contactRepository->find($data['contact_id']);
-                    $contactRepository->update_debts_value($totalValue, $contact);
+                    $this->adjustContactBalance($data['contact_id'] ?? null, $totalValue);
                 } else if ($bill->type == BillType::PRIVATE_CUSTOMER->value) {
-                    $contactRepository = app(ContactRepository::class);
-                    $contact = $contactRepository->find($data['contact_id']);
-                    $contactRepository->update_debts_value(-$totalValue, $contact);
+                    $this->adjustContactBalance($data['contact_id'] ?? null, -$totalValue);
                 }
             } else if ($bill->type != BillType::PUBLIC_CUSTOMER->value) {
                 // فاتورة الزبون العام لا تُنشئ سجل دفعة أبداً (تُحتسب في الصندوق من جدول الفواتير)
@@ -73,56 +103,190 @@ class BillRepository
         });
     }
 
-    private function calculateTotalValue(array $items)
-    {
-        $totalValue = 0;
-        foreach ($items as $item) {
-            $totalValue += $item['quantity'] * $item['price'];
-        }
-        return $totalValue;
-    }
-
+    /**
+     * تعديل الفاتورة (§3.3). النوع وجهة الاتصال وحالة الدفع ثابتة.
+     *
+     * 1. تجميع الكميات القديمة والجديدة لكل منتج.
+     * 2. المخزون: بيع stock += old − new · مورد stock += new − old، ورفض أي إنقاص يجعل المخزون سالباً.
+     * 3. التكلفة: مورد → متوسط متحرك على الزيادة Δ>0 فقط · بيع → المنتج الموجود سابقاً يحتفظ بتكلفته القديمة.
+     * 4. استبدال السطور.
+     * 5. المال: دفعة مرتبطة → تحديث قيمتها وتاريخها بلا مسّ الرصيد، وإلا فرق المجموع على الرصيد حسب النوع.
+     * 6. تحديث total_value و created_at و note.
+     */
     public function update(array $data, Bill $bill)
     {
-        return $bill->update($data);
+        return DB::transaction(function () use ($data, $bill) {
+            // إعادة القراءة مع قفل الصف: تعديلان متزامنان لنفس الفاتورة يُنفَّذان بالتتابع
+            $bill = Bill::query()->lockForUpdate()->findOrFail($bill->getKey());
+            $isSupplier = $bill->type == BillType::SUPPLIER->value;
+            $oldTotal = (float) $bill->total_value;
+
+            // (1) الكميات القديمة + التكلفة القديمة لكل منتج
+            $oldQty = [];
+            $oldCost = [];
+            foreach ($bill->bill_items()->get() as $item) {
+                $productId = (int) $item->product_id;
+                $oldQty[$productId] = ($oldQty[$productId] ?? 0) + (int) $item->quantity;
+                if ($item->cost !== null && !array_key_exists($productId, $oldCost)) {
+                    $oldCost[$productId] = (float) $item->cost;
+                }
+            }
+
+            $lines = $this->normalizeLines($data['items']);
+            $newTotal = $this->calculateTotalValue($lines);
+            $newQty = [];
+            $newNet = [];
+            foreach ($lines as $line) {
+                $productId = $line['product_id'];
+                $newQty[$productId] = ($newQty[$productId] ?? 0) + $line['quantity'];
+                $newNet[$productId] = ($newNet[$productId] ?? 0) + $line['total'];
+            }
+
+            // (2) + (3) المخزون والتكلفة — بترتيب ثابت للمعرّفات لتفادي تعارض الأقفال
+            $productIds = array_unique(array_merge(array_keys($oldQty), array_keys($newQty)));
+            sort($productIds);
+
+            $productRepository = app(ProductRepository::class);
+            $products = [];
+            foreach ($productIds as $productId) {
+                $product = $this->lockProduct($productRepository, $productId);
+
+                $old = $oldQty[$productId] ?? 0;
+                $new = $newQty[$productId] ?? 0;
+
+                // منتج محذوف ناعماً مسموح فقط إن كان موجوداً في الفاتورة أصلاً
+                if ($product->trashed() && $old == 0 && $new > 0) {
+                    throw new NotAvailableDeleteException("المنتج {$product->name} محذوف ولا يمكن إضافته إلى الفاتورة");
+                }
+
+                $stockDelta = $isSupplier ? $new - $old : $old - $new;
+
+                if ($stockDelta < 0 && $product->quantity + $stockDelta < 0) {
+                    throw new NotAvailableDeleteException("الكمية الموجودة لديك من المنتج {$product->name} غير كافية");
+                }
+
+                if ($isSupplier && $new > $old) {
+                    // §3.2: المعادلة على الزيادة فقط، بصافي سعر الوحدة الجديد، قبل زيادة المخزون
+                    $productRepository->applyPurchaseCost($product, $new - $old, $newNet[$productId] / $new);
+                }
+
+                if ($stockDelta != 0) {
+                    $productRepository->update_quantity($stockDelta, $product);
+                }
+
+                $products[$productId] = $product;
+            }
+
+            // (4) استبدال السطور
+            $billItemRepository = app(BillItemRepository::class);
+            $billItemRepository->deleteByBill($bill);
+            foreach ($lines as $line) {
+                $productId = $line['product_id'];
+                if ($isSupplier) {
+                    $cost = null;
+                } else if (array_key_exists($productId, $oldCost)) {
+                    $cost = $oldCost[$productId];
+                } else {
+                    $cost = (float) ($products[$productId]->cost_price ?? 0);
+                }
+
+                $billItemRepository->create([
+                    'bill_id' => $bill->id,
+                    'product_id' => $productId,
+                    'quantity' => $line['quantity'],
+                    'price' => $line['price'],
+                    'discount' => $line['discount'],
+                    'cost' => $cost,
+                ]);
+            }
+
+            // (5) المال
+            $payment = $bill->payment()->lockForUpdate()->first();
+            if ($payment !== null) {
+                // فاتورة مدفوعة: الرصيد لم يتأثر عند إنشائها، فتُعدَّل الدفعة فقط
+                $payment->update([
+                    'value' => $newTotal,
+                    'created_at' => $data['created_at'],
+                ]);
+            } else {
+                $difference = $newTotal - $oldTotal;
+                if ($difference != 0) {
+                    if ($bill->type == BillType::PRIVATE_CUSTOMER->value) {
+                        $this->adjustContactBalance($bill->contact_id, -$difference);
+                    } else if ($bill->type == BillType::SUPPLIER->value) {
+                        $this->adjustContactBalance($bill->contact_id, $difference);
+                    }
+                }
+            }
+
+            // (6) الفاتورة نفسها
+            $billData = [
+                'total_value' => $newTotal,
+                'created_at' => $data['created_at'],
+            ];
+            if (array_key_exists('note', $data)) {
+                $billData['note'] = $data['note'];
+            }
+            $bill->update($billData);
+
+            return $bill->load('bill_items');
+        });
+    }
+
+    public function updateNote(?string $note, Bill $bill)
+    {
+        return $bill->update(['note' => $note]);
     }
 
     public function delete($money_recovery, Bill $bill)
     {
         return DB::transaction(function () use ($bill, $money_recovery) {
-            $bill_value = $bill->total_value;
+            // إعادة القراءة مع القفل: قيم حديثة للمجموع والسطور حتى لو كان النموذج الممرَّر قديماً
+            $bill = Bill::query()->lockForUpdate()->findOrFail($bill->getKey());
+            $bill_value = (float) $bill->total_value;
             $contact_id = $bill->contact_id;
-            if ($money_recovery == 1 && $bill->type == BillType::SUPPLIER->value) {
-                $contactRepository = app(ContactRepository::class);
-                $contact = $contactRepository->find($contact_id);
-                $contactRepository->update_debts_value(-($bill_value), $contact);
 
-                $items = $bill->bill_items;
+            // §3.4: الفاتورة المدفوعة لم تغيّر الرصيد عند إنشائها — لا يُعدَّل الرصيد عند حذفها.
+            // (دفعتها المرتبطة تُحذف تلقائياً بالـ cascade)
+            $hasLinkedPayment = $bill->payment()->exists();
+
+            if ($money_recovery == 1) {
+                $quantities = [];
+                foreach ($bill->bill_items()->get() as $item) {
+                    $productId = (int) $item->product_id;
+                    $quantities[$productId] = ($quantities[$productId] ?? 0) + (int) $item->quantity;
+                }
+                ksort($quantities);
+
                 $productRepository = app(ProductRepository::class);
-                foreach ($items as $item) {
-                    $product = $productRepository->find($item->product_id);
-                    if ($product->quantity < $item->quantity) {
-                        throw new NotAvailableDeleteException("الكمية الموجودة لديك من المنتج $product->name غير كافية من أجل استرجاعها للمورد");
+
+                if ($bill->type == BillType::SUPPLIER->value) {
+                    if (!$hasLinkedPayment) {
+                        $this->adjustContactBalance($contact_id, -$bill_value);
                     }
-                    $productRepository->update_quantity(-($item->quantity), $product);
-                }
-            } else if ($money_recovery == 1 && $bill->type == BillType::PRIVATE_CUSTOMER->value) {
-                $contactRepository = app(ContactRepository::class);
-                $contact = $contactRepository->find($contact_id);
-                $contactRepository->update_debts_value($bill_value, $contact);
 
-                $items = $bill->bill_items;
-                $productRepository = app(ProductRepository::class);
-                foreach ($items as $item) {
-                    $product = $productRepository->find($item->product_id);
-                    $productRepository->update_quantity($item->quantity, $product);
-                }
-            } else if ($money_recovery == 1 && $bill->type == BillType::PUBLIC_CUSTOMER->value) {
-                $items = $bill->bill_items;
-                $productRepository = app(ProductRepository::class);
-                foreach ($items as $item) {
-                    $product = $productRepository->find($item->product_id);
-                    $productRepository->update_quantity($item->quantity, $product);
+                    foreach ($quantities as $productId => $quantity) {
+                        $product = $productRepository->findForStockUpdate($productId);
+                        if ($product == null) {
+                            continue;
+                        }
+                        if ($product->quantity < $quantity) {
+                            throw new NotAvailableDeleteException("الكمية الموجودة لديك من المنتج $product->name غير كافية من أجل استرجاعها للمورد");
+                        }
+                        $productRepository->update_quantity(-$quantity, $product);
+                    }
+                } else {
+                    if ($bill->type == BillType::PRIVATE_CUSTOMER->value && !$hasLinkedPayment) {
+                        $this->adjustContactBalance($contact_id, $bill_value);
+                    }
+
+                    foreach ($quantities as $productId => $quantity) {
+                        $product = $productRepository->findForStockUpdate($productId);
+                        if ($product == null) {
+                            continue;
+                        }
+                        $productRepository->update_quantity($quantity, $product);
+                    }
                 }
             }
             $bill->delete();
@@ -131,17 +295,14 @@ class BillRepository
 
     public function getAllBills(array $filters)
     {
-        if (!empty($filters['contact_id'])) {
-            $contact = app(ContactRepository::class)->find($filters['contact_id']);
-            $query = $contact->bills()
-                ->with(['contact'])
-                ->orderBy('created_at', 'desc');;
-        } else {
-            $query = Bill::with(['contact'])
-                ->orderBy('created_at', 'desc');
-        }
+        $query = Bill::with(['contact'])
+            ->withExists('payment')
+            ->where('store_id', JWTAuth::user()->id)
+            ->orderBy('created_at', 'desc');
 
-        $query->where('store_id', JWTAuth::user()->id);
+        if (!empty($filters['contact_id'])) {
+            $query->where('contact_id', $filters['contact_id']);
+        }
 
         if (!empty($filters['type'])) {
             $query->where('type', $filters['type']);
@@ -156,5 +317,64 @@ class BillRepository
         }
 
         return $query->get();
+    }
+
+    /**
+     * توحيد السطور: الأنواع، والحسم (افتراضي 0، يُقصّ ضمن [0, الكمية × السعر])، ومجموع السطر.
+     *
+     * @return array<int, array{product_id:int, quantity:int, price:float, discount:float, total:float}>
+     */
+    private function normalizeLines(array $items): array
+    {
+        $lines = [];
+        foreach ($items as $item) {
+            $quantity = (int) $item['quantity'];
+            $price = (float) $item['price'];
+            $gross = $quantity * $price;
+            $discount = min(max((float) ($item['discount'] ?? 0), 0.0), max($gross, 0.0));
+
+            $lines[] = [
+                'product_id' => (int) $item['product_id'],
+                'quantity' => $quantity,
+                'price' => $price,
+                'discount' => $discount,
+                'total' => $gross - $discount,
+            ];
+        }
+        return $lines;
+    }
+
+    private function calculateTotalValue(array $lines): float
+    {
+        $totalValue = 0.0;
+        foreach ($lines as $line) {
+            $totalValue += $line['total'];
+        }
+        return $totalValue;
+    }
+
+    private function lockProduct(ProductRepository $productRepository, int $productId): Product
+    {
+        $product = $productRepository->findForStockUpdate($productId);
+        if ($product === null) {
+            throw new NotAvailableDeleteException('أحد المنتجات المختارة غير موجود');
+        }
+        return $product;
+    }
+
+    /**
+     * يضيف $value إلى debts_value لجهة الاتصال (الإشارة وفق §0.1) مع قفل الصف.
+     * يشمل جهة الاتصال المحذوفة ناعماً حتى لا يضيع أثر فواتيرها القديمة.
+     */
+    private function adjustContactBalance(?int $contactId, float $value): void
+    {
+        if (empty($contactId) || $value == 0.0) {
+            return;
+        }
+        $contact = Contact::withTrashed()->lockForUpdate()->find($contactId);
+        if ($contact === null) {
+            return;
+        }
+        app(ContactRepository::class)->update_debts_value($value, $contact);
     }
 }

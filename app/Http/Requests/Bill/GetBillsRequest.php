@@ -2,11 +2,9 @@
 
 namespace App\Http\Requests\Bill;
 
-use App\enums\BillStatus;
 use App\enums\BillType;
 use App\Http\Requests\BaseRequest;
-use App\Models\Bill;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Support\Tenant;
 use Illuminate\Validation\Rule;
 
 class GetBillsRequest extends BaseRequest
@@ -27,7 +25,7 @@ class GetBillsRequest extends BaseRequest
     public function rules(): array
     {
         return [
-            'contact_id' => 'sometimes|exists:contacts,id',
+            'contact_id' => ['sometimes', Tenant::exists('contacts')],
             'type' => ['sometimes', Rule::in(BillType::values())],
             'created_at_from' => 'sometimes',
             'created_at_to' => 'sometimes',

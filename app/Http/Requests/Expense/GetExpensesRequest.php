@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Expense;
 
+use App\enums\ExpenseKind;
 use App\Http\Requests\BaseRequest;
+use Illuminate\Validation\Rule;
 
 class GetExpensesRequest extends BaseRequest
 {
@@ -22,8 +24,16 @@ class GetExpensesRequest extends BaseRequest
     public function rules(): array
     {
         return [
+            'kind' => ['nullable', Rule::in(ExpenseKind::values())],
             'created_at_from' => 'nullable|date',
             'created_at_to' => 'nullable|date',
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'kind' => 'نوع الحركة',
         ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Contact\getContactsRequest;
+use App\Http\Requests\Contact\SearchContactProductsRequest;
 use App\Http\Requests\Contact\SearchContactRequest;
 use App\Http\Requests\Contact\StoreContactRequest;
 use App\Http\Requests\Contact\UpdateContactRequest;
@@ -30,6 +31,10 @@ class ContactController extends Controller
 
     public function show(Contact $contact) {
         return $this->contactService->getContact($contact);
+    }
+
+    public function productSearch(SearchContactProductsRequest $request, Contact $contact) {
+        return $this->contactService->searchProducts($request->validated(), $contact);
     }
 
     public function update(UpdateContactRequest $request, Contact $contact) {

@@ -2,10 +2,14 @@
 
 namespace App\Http\Requests\BillReturn;
 
-use App\enums\RefundMethod;
 use App\Http\Requests\BaseRequest;
-use Illuminate\Validation\Rule;
+use App\Support\Tenant;
 
+/**
+ * مرتجع مستقل (مواصفات 1.3.0 §2.4 · §3.6).
+ * التحقق من نوع جهة الاتصال ('زبون' أو 'زبون ومورد') يتم داخل BillReturnRepository::create
+ * برسالة 'المرتجع متاح للزبائن فقط'.
+ */
 class StoreBillReturnRequest extends BaseRequest
 {
     /**
@@ -24,7 +28,7 @@ class StoreBillReturnRequest extends BaseRequest
     public function rules(): array
     {
         return [
-            'refund_method' => ['required', Rule::in(RefundMethod::values())],
+            'contact_id' => ['required', 'integer', Tenant::exists('contacts')->withoutTrashed()],
             'note' => 'nullable|string|max:255',
             'created_at' => [
                 'required',
@@ -32,8 +36,8 @@ class StoreBillReturnRequest extends BaseRequest
                 'date_format:Y-m-d H:i:s',
             ],
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
-            'items.*.quantity' => 'required|numeric|min:1',
+            'items.*.product_id' => ['required', 'integer', Tenant::exists('products')->withoutTrashed()],
+            'items.*.quantity' => 'required|integer|min:1',
             'items.*.price' => 'required|numeric|min:0',
         ];
     }
@@ -41,11 +45,14 @@ class StoreBillReturnRequest extends BaseRequest
     public function messages(): array
     {
         return [
-            'refund_method.required' => 'طريقة الاسترجاع مطلوبة',
-            'refund_method.in' => 'طريقة الاسترجاع غير صحيحة',
+            'contact_id.required' => 'يجب اختيار الزبون',
+            'contact_id.exists' => 'الزبون غير موجود',
             'items.required' => 'يجب اختيار منتج واحد على الأقل للاسترجاع',
             'items.min' => 'يجب اختيار منتج واحد على الأقل للاسترجاع',
+            'items.*.product_id.exists' => 'أحد المنتجات المختارة غير موجود',
+            'items.*.quantity.integer' => 'الكمية المرتجعة يجب أن تكون عدداً صحيحاً',
             'items.*.quantity.min' => 'الكمية المرتجعة يجب أن تكون أكبر من الصفر',
+            'items.*.price.min' => 'السعر لا يمكن أن يكون سالباً',
         ];
     }
 }

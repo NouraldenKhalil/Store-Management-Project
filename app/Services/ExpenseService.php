@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\enums\ExpenseKind;
 use App\Http\Resources\ExpenseResource;
 use App\Models\Expense;
 use App\Repositories\ExpenseRepository;
@@ -22,6 +23,9 @@ class ExpenseService
     public function getExpenses(array $inputs)
     {
         $filters = [];
+        if (!empty($inputs['kind'])) {
+            $filters['kind'] = $inputs['kind'];
+        }
         if (isset($inputs['created_at_from'])) {
             $filters['created_at_from'] = Carbon::parse($inputs['created_at_from'])
                 ->format('Y-m-d H:i:s');
@@ -42,14 +46,38 @@ class ExpenseService
 
     public function storeExpense(array $inputs)
     {
+        $inputs['kind'] = $inputs['kind'] ?? ExpenseKind::EXPENSE->value;
         $this->expenseRepository->create($inputs);
-        return $this->sendResponse([], 'تم إضافة المصروف بنجاح', 201);
+
+        $message = $inputs['kind'] === ExpenseKind::WITHDRAWAL->value
+            ? 'تم تسجيل السحب بنجاح'
+            : 'تم إضافة المصروف بنجاح';
+        return $this->sendResponse([], $message, 201);
+    }
+
+    /**
+     * تعديل القيمة والملاحظة والتاريخ فقط. النوع (مصروف/سحب) ثابت بعد الإنشاء (§3.8).
+     */
+    public function updateExpense(array $inputs, Expense $expense)
+    {
+        $updated = $this->expenseRepository->update($expense, $inputs);
+        if ($updated === null) {
+            return $this->sendError('الحركة غير موجودة', 404);
+        }
+        return $this->sendResponse([], 'تم تعديل الحركة بنجاح');
     }
 
     public function deleteExpense(Expense $expense)
     {
-        $this->expenseRepository->delete($expense);
-        return $this->sendResponse([], 'تم حذف المصروف بنجاح');
+        $deleted = $this->expenseRepository->delete($expense);
+        if (!$deleted) {
+            return $this->sendError('الحركة غير موجودة', 404);
+        }
+
+        $message = $expense->kind === ExpenseKind::WITHDRAWAL->value
+            ? 'تم حذف السحب بنجاح'
+            : 'تم حذف المصروف بنجاح';
+        return $this->sendResponse([], $message);
     }
 
     /**

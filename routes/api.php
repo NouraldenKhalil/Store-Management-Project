@@ -6,6 +6,7 @@ use App\Http\Controllers\CashBoxController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\OpeningBalanceController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
@@ -33,6 +34,7 @@ Route::prefix('contact')->middleware(['jwt.verify', 'activation'])->controller(C
     Route::get('/', 'index');
     Route::get('/search', 'search');
     Route::post('/store', 'store');
+    Route::get('/{contact}/product-search', 'productSearch');
     Route::get('/{contact}', 'show');
     Route::post('/{contact}', 'update');
     Route::delete('/{contact}', 'destroy');
@@ -58,6 +60,7 @@ Route::prefix('product')->middleware(['jwt.verify', 'activation'])->controller(P
     Route::get('/', 'index');
     Route::get('/search', 'search');
     Route::post('/store', 'store');
+    Route::get('/{product}/movements', 'movements');
     Route::get('/{product}', 'show');
     Route::post('/{product}', 'update');
     Route::delete('/{product}', 'destroy');
@@ -67,12 +70,10 @@ Route::prefix('bill')->middleware(['jwt.verify', 'activation'])->controller(Bill
     Route::get('/', 'index');
     Route::post('/store', 'store');
     Route::get('/{bill}', 'show');
+    Route::post('/{bill}', 'update');
     Route::post('/{bill}/note', 'updateNote');
     Route::delete('/{bill}', 'destroy');
 });
-
-Route::post('bill/{bill}/return', [BillReturnController::class, 'store'])
-    ->middleware(['jwt.verify', 'activation']);
 
 Route::prefix('payment')->middleware(['jwt.verify', 'activation'])->controller(PaymentController::class)->group(function () {
     Route::get('/', 'index');
@@ -83,14 +84,24 @@ Route::prefix('payment')->middleware(['jwt.verify', 'activation'])->controller(P
 Route::prefix('expense')->middleware(['jwt.verify', 'activation'])->controller(ExpenseController::class)->group(function () {
     Route::get('/', 'index');
     Route::post('/store', 'store');
+    Route::post('/{expense}', 'update');
     Route::delete('/{expense}', 'destroy');
 });
 
 Route::prefix('bill-return')->middleware(['jwt.verify', 'activation'])->controller(BillReturnController::class)->group(function () {
     Route::get('/', 'index');
+    Route::post('/store', 'store');
+    Route::get('/{billReturn}', 'show');
     Route::delete('/{billReturn}', 'destroy');
+});
+
+Route::prefix('opening-balance')->middleware(['jwt.verify', 'activation'])->controller(OpeningBalanceController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::post('/store', 'store');
+    Route::delete('/{openingBalance}', 'destroy');
 });
 
 Route::get('cash-box', [CashBoxController::class, 'index'])->middleware(['jwt.verify', 'activation']);
 
 Route::get('report', [ReportController::class, 'getReport'])->middleware(['jwt.verify', 'activation']);
+Route::get('report/profits', [ReportController::class, 'profits'])->middleware(['jwt.verify', 'activation']);

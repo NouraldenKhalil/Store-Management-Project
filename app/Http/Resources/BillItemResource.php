@@ -17,6 +17,9 @@ class BillItemResource extends JsonResource
     public function toArray(Request $request): array
     {
         $data = $this->resource->toArray($request);
+        // §2.3: الحسم (مبلغ لكامل السطر، افتراضي 0) وتكلفة الوحدة لحظة البيع (null إن لم تُعرف)
+        $data['discount'] = (float) ($this->resource->discount ?? 0);
+        $data['cost'] = $this->resource->cost !== null ? (float) $this->resource->cost : null;
         $data['product'] = ProductResource::make($this->whenLoaded('product'));
         if (isset($data['created_at'])) {
             $data['created_at'] = $this->getDateTime($this->created_at);

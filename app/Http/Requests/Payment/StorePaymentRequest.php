@@ -4,7 +4,7 @@ namespace App\Http\Requests\Payment;
 
 use App\enums\PaymentDirection;
 use App\Http\Requests\BaseRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Support\Tenant;
 use Illuminate\Validation\Rule;
 
 class StorePaymentRequest extends BaseRequest
@@ -25,7 +25,7 @@ class StorePaymentRequest extends BaseRequest
     public function rules(): array
     {
         return [
-            'contact_id' => 'required|exists:contacts,id',
+            'contact_id' => ['required', Tenant::exists('contacts')->withoutTrashed()],
             'value' => 'required|numeric',
             'direction' => ['required', Rule::in(PaymentDirection::values())],
             'note' => 'nullable|string|max:255',

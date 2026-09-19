@@ -17,35 +17,36 @@ class BillResource extends JsonResource
     public function toArray(Request $request): array
     {
         $data = $this->resource->toArray($request);
+        // مفاتيح داخلية لا تظهر في العقد: عمود withExists، والعلاقات التي تُمثَّل بحقل paid،
+        // والمرتجعات القديمة (§2.3: returns / returned_quantities حُذفت)
+        unset($data['payment_exists'], $data['payment'], $data['returns']);
+
         if (isset($data['created_at'])) {
             $data['created_at'] = $this->getDateTime($this->created_at);
         }
         if (isset($data['updated_at'])) {
             $data['updated_at'] = $this->getDateTime($this->updated_at);
         }
+        $data['paid'] = $this->isPaid();
         $data['contact'] = ContactResource::make($this->whenLoaded('contact'));
         $data['bill_items'] = BillItemResource::collection($this->whenLoaded('bill_items'));
-        // المرتجعات والكميات المرتجعة تراكمياً (§3.5) — تظهر فقط في تفاصيل الفاتورة
-        if ($this->resource->relationLoaded('returns')) {
-            $data['returns'] = BillReturnResource::collection($this->resource->returns);
-            $data['returned_quantities'] = $this->getReturnedQuantities();
-        }
         return $data;
     }
 
     /**
-     * خريطة { "<product_id>": الكمية المرتجعة تراكمياً } لتغذية شاشة المرتجع.
-     * الإرجاع ككائن حتى تبقى الصيغة map في الـ JSON حتى لو كانت فارغة.
+     * paid (§2.3) = يوجد دفعة مرتبطة بالفاتورة عبر payments.bill_id.
+     * يُفضَّل تحميلها مسبقاً بـ withExists('payment') / loadExists('payment') لتفادي N+1؛
+     * وإلا يُستعلَم عنها لكل فاتورة.
      */
-    private function getReturnedQuantities(): object
+    private function isPaid(): bool
     {
-        $quantities = [];
-        foreach ($this->resource->returns as $billReturn) {
-            foreach ($billReturn->items as $item) {
-                $product_id = (int) $item->product_id;
-                $quantities[$product_id] = ($quantities[$product_id] ?? 0) + (int) $item->quantity;
-            }
+        $attributes = $this->resource->getAttributes();
+        if (array_key_exists('payment_exists', $attributes)) {
+            return (bool) $attributes['payment_exists'];
         }
-        return (object) $quantities;
+        if ($this->resource->relationLoaded('payment')) {
+            return $this->resource->getRelation('payment') !== null;
+        }
+        return $this->resource->payment()->exists();
     }
 }

@@ -17,6 +17,8 @@ class ContactResource extends JsonResource
     public function toArray(Request $request): array
     {
         $data = $this->resource->toArray();
+        // §2.9: الرصيد السابق صار قيوداً مستقلة (opening_balances) — الحقل القديم لم يعد جزءاً من العقد
+        unset($data['opening_balance']);
         if (isset($data['created_at'])) {
             $data['created_at'] = $this->getDateTime($this->created_at);
         }

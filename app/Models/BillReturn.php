@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToStore;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class BillReturn extends Model
 {
     use HasFactory;
+    use BelongsToStore;
 
     protected $fillable = [
+        // null للمرتجع المستقل (1.3.0) — غير null للمرتجعات القديمة المربوطة بفاتورة
         'bill_id',
         'contact_id',
         'total_value',

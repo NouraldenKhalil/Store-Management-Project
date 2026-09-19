@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\enums\BillType;
+use App\enums\ExpenseKind;
 use App\enums\PaymentDirection;
 use App\enums\RefundMethod;
 use App\Traits\DateTimeTrait;
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
 /**
- * معادلة الصندوق (§4.1):
+ * معادلة الصندوق (§4.1 من مواصفات 2026-08-23، معدّلة بـ §2.7 من مواصفات 1.3.0):
  *
  * cash_in  = Σ payments(direction='قبض').value
  *          + Σ bills(type='زبون عام').total_value
@@ -19,13 +20,21 @@ use Tymon\JWTAuth\Facades\JWTAuth;
  * cash_out = Σ payments(direction='دفع').value
  *          + Σ bill_returns(refund_method='نقدي' AND bill.type IN ('زبون عام','زبون خاص')).total_value
  *
- * balance  = cash_in − cash_out − Σ expenses.value   (من البداية حتى created_at_to، يتجاهل created_at_from)
- * net      = cash_in(الفترة) − cash_out(الفترة) − Σ expenses(الفترة).value
+ * expenses_total    = Σ expenses(kind='مصروف').value
+ * withdrawals_total = Σ expenses(kind='سحب').value     — السحب خروج من الصندوق وليس مصروفاً
+ *
+ * opening_balance = رصيد الصندوق التراكمي قبل created_at_from (strictly <)
+ * net             = cash_in − cash_out − expenses_total − withdrawals_total   (داخل الفترة)
+ * balance         = الرصيد التراكمي من البداية حتى created_at_to (يتجاهل created_at_from)
+ *                 = opening_balance + net   عندما from ≤ to
  *
  * sales_total = Σ bills(type != 'مورد').total_value داخل الفترة — للعرض فقط، خارج المعادلة.
  *
  * لا ازدواج حساب: فواتير 'زبون خاص' و'مورد' المدفوعة تُنشئ سجل payments فتُحتسب من هناك،
  * وفاتورة 'زبون عام' لا تُنشئ دفعة أبداً فتُحتسب من جدول bills. لا تقاطع بين المصدرين.
+ *
+ * المرتجعات: فقط المرتجعات القديمة النقدية (مرتبطة بفاتورة) تمسّ الصندوق. المرتجع المستقل
+ * الجديد (bill_id = NULL، refund_method = 'رصيد') لا يمسّه أبداً — راجع cashReturnsQuery().
  */
 class CashBoxRepository
 {
@@ -35,20 +44,29 @@ class CashBoxRepository
     {
         $period_cash_in = $this->cashIn($created_at_from, $created_at_to);
         $period_cash_out = $this->cashOut($created_at_from, $created_at_to);
-        $period_expenses = $this->expensesSum($created_at_from, $created_at_to);
+        $period_expenses = $this->expensesSum(ExpenseKind::EXPENSE->value, $created_at_from, $created_at_to);
+        $period_withdrawals = $this->expensesSum(ExpenseKind::WITHDRAWAL->value, $created_at_from, $created_at_to);
+        $period_net = $period_cash_in - $period_cash_out - $period_expenses - $period_withdrawals;
 
-        // الرصيد تراكمي من البداية حتى created_at_to (يتجاهل created_at_from)
-        $balance = $this->cashIn(null, $created_at_to)
-            - $this->cashOut(null, $created_at_to)
-            - $this->expensesSum(null, $created_at_to);
+        // الرصيد الافتتاحي: كل ما قبل بداية الفترة (strictly <)
+        $opening_balance = $this->cumulativeBalance($created_at_from, '<');
+
+        // الرصيد تراكمي من البداية حتى created_at_to (يتجاهل created_at_from).
+        // عندما from ≤ to: (< from) ∪ [from, to] = (≤ to) بالضبط، فنشتقّه من الافتتاحي + صافي الفترة
+        // ليبقى الرصيد الافتتاحي + الحركات = الرصيد الختامي متطابقاً في الواجهة وتقرير الـ PDF.
+        $balance = $created_at_from <= $created_at_to
+            ? $opening_balance + $period_net
+            : $this->cumulativeBalance($created_at_to, '<=');
 
         return [
+            'opening_balance' => round($opening_balance, 2),
             'balance' => round($balance, 2),
             'period' => [
                 'cash_in' => round($period_cash_in, 2),
                 'cash_out' => round($period_cash_out, 2),
                 'expenses_total' => round($period_expenses, 2),
-                'net' => round($period_cash_in - $period_cash_out - $period_expenses, 2),
+                'withdrawals_total' => round($period_withdrawals, 2),
+                'net' => round($period_net, 2),
                 'sales_total' => round($this->salesSum($created_at_from, $created_at_to), 2),
             ],
             'transactions' => $this->getTransactions($created_at_from, $created_at_to),
@@ -57,29 +75,41 @@ class CashBoxRepository
 
     /* ------------------------------ المجاميع ------------------------------ */
 
-    private function cashIn(?string $from, string $to): float
+    /**
+     * رصيد الصندوق التراكمي من البداية حتى $to — المقارنة '<=' (شاملة) أو '<' (قبله تماماً).
+     */
+    private function cumulativeBalance(string $to, string $to_operator): float
     {
-        return $this->paymentsSum(PaymentDirection::IN->value, $from, $to)
-            + $this->publicCustomerBillsSum($from, $to)
-            + $this->cashReturnsSum([BillType::SUPPLIER->value], $from, $to);
+        return $this->cashIn(null, $to, $to_operator)
+            - $this->cashOut(null, $to, $to_operator)
+            - $this->expensesSum(ExpenseKind::EXPENSE->value, null, $to, $to_operator)
+            - $this->expensesSum(ExpenseKind::WITHDRAWAL->value, null, $to, $to_operator);
     }
 
-    private function cashOut(?string $from, string $to): float
+    private function cashIn(?string $from, string $to, string $to_operator = '<='): float
     {
-        return $this->paymentsSum(PaymentDirection::OUT->value, $from, $to)
+        return $this->paymentsSum(PaymentDirection::IN->value, $from, $to, $to_operator)
+            + $this->publicCustomerBillsSum($from, $to, $to_operator)
+            + $this->cashReturnsSum([BillType::SUPPLIER->value], $from, $to, $to_operator);
+    }
+
+    private function cashOut(?string $from, string $to, string $to_operator = '<='): float
+    {
+        return $this->paymentsSum(PaymentDirection::OUT->value, $from, $to, $to_operator)
             + $this->cashReturnsSum(
                 [BillType::PUBLIC_CUSTOMER->value, BillType::PRIVATE_CUSTOMER->value],
                 $from,
-                $to
+                $to,
+                $to_operator
             );
     }
 
-    private function paymentsSum(string $direction, ?string $from, string $to): float
+    private function paymentsSum(string $direction, ?string $from, string $to, string $to_operator): float
     {
         $query = DB::table('payments')
             ->where('store_id', $this->storeId())
             ->where('direction', $direction);
-        $this->applyPeriod($query, 'created_at', $from, $to);
+        $this->applyPeriod($query, 'created_at', $from, $to, $to_operator);
 
         return (float) $query->sum('value');
     }
@@ -88,20 +118,20 @@ class CashBoxRepository
      * فواتير الزبون العام فقط — هي الوحيدة التي لا تُنشئ سجل دفعة،
      * لذلك تُحتسب من جدول الفواتير مباشرة دون ازدواج.
      */
-    private function publicCustomerBillsSum(?string $from, string $to): float
+    private function publicCustomerBillsSum(?string $from, string $to, string $to_operator): float
     {
         $query = DB::table('bills')
             ->where('store_id', $this->storeId())
             ->where('type', BillType::PUBLIC_CUSTOMER->value);
-        $this->applyPeriod($query, 'created_at', $from, $to);
+        $this->applyPeriod($query, 'created_at', $from, $to, $to_operator);
 
         return (float) $query->sum('total_value');
     }
 
-    private function cashReturnsSum(array $bill_types, ?string $from, string $to): float
+    private function cashReturnsSum(array $bill_types, ?string $from, string $to, string $to_operator): float
     {
         $query = $this->cashReturnsQuery()->whereIn('bills.type', $bill_types);
-        $this->applyPeriod($query, 'bill_returns.created_at', $from, $to);
+        $this->applyPeriod($query, 'bill_returns.created_at', $from, $to, $to_operator);
 
         return (float) $query->sum('bill_returns.total_value');
     }
@@ -119,11 +149,15 @@ class CashBoxRepository
         return (float) $query->sum('total_value');
     }
 
-    private function expensesSum(?string $from, string $to): float
+    /**
+     * مجموع حركات الخروج اليدوية من نوع واحد: 'مصروف' أو 'سحب'.
+     */
+    private function expensesSum(string $kind, ?string $from, string $to, string $to_operator = '<='): float
     {
         $query = DB::table('expenses')
-            ->where('store_id', $this->storeId());
-        $this->applyPeriod($query, 'created_at', $from, $to);
+            ->where('store_id', $this->storeId())
+            ->where('kind', $kind);
+        $this->applyPeriod($query, 'created_at', $from, $to, $to_operator);
 
         return (float) $query->sum('value');
     }
@@ -202,20 +236,24 @@ class CashBoxRepository
         return $transactions;
     }
 
+    /**
+     * المصاريف والسحوبات: reference_type = 'expense' دائماً، و type = قيمة kind ('مصروف' أو 'سحب').
+     */
     private function expenseTransactions(string $from, string $to): array
     {
         $query = DB::table('expenses')
             ->where('store_id', $this->storeId())
-            ->select(['id', 'value', 'note', 'created_at']);
+            ->select(['id', 'value', 'note', 'kind', 'created_at']);
         $this->applyPeriod($query, 'created_at', $from, $to);
 
         $transactions = [];
         foreach ($query->get() as $expense) {
+            $kind = !empty($expense->kind) ? $expense->kind : ExpenseKind::EXPENSE->value;
             $transactions[] = [
                 'id' => (int) $expense->id,
                 'reference_type' => 'expense',
-                'type' => 'مصروف',
-                'description' => !empty($expense->note) ? $expense->note : 'مصروف',
+                'type' => $kind,
+                'description' => !empty($expense->note) ? $expense->note : $kind,
                 'value' => round((float) $expense->value, 2),
                 'sign' => 'out',
                 'created_at' => $this->getDateTime($expense->created_at),
@@ -264,22 +302,30 @@ class CashBoxRepository
     /* ------------------------------ أدوات ------------------------------ */
 
     /**
-     * المرتجعات النقدية فقط — المرتجع على الرصيد لا يمسّ الصندوق.
+     * المرتجعات النقدية القديمة فقط — المرتجع على الرصيد لا يمسّ الصندوق.
+     *
+     * المرتجع المستقل الجديد (bill_id = NULL، refund_method = 'رصيد') مُستبعد مرتين:
+     * بشرط refund_method = 'نقدي'، وبالـ INNER JOIN على الفاتورة (bill_id = NULL لا يطابق أي فاتورة).
+     * كل مرتجع نقدي قديم له bill_id، فلا يُفقد أي صف منها. الـ whereNotNull صريح للتوثيق.
      */
     private function cashReturnsQuery()
     {
         return DB::table('bill_returns')
             ->join('bills', 'bills.id', '=', 'bill_returns.bill_id')
             ->where('bill_returns.store_id', $this->storeId())
+            ->whereNotNull('bill_returns.bill_id')
             ->where('bill_returns.refund_method', RefundMethod::CASH->value);
     }
 
-    private function applyPeriod($query, string $column, ?string $from, string $to): void
+    /**
+     * يطبّق الفترة: from شاملة (>=) إن وُجدت، و to بالمقارنة المعطاة ('<=' شاملة أو '<' قبلها تماماً).
+     */
+    private function applyPeriod($query, string $column, ?string $from, string $to, string $to_operator = '<='): void
     {
         if ($from !== null) {
             $query->where($column, '>=', $from);
         }
-        $query->where($column, '<=', $to);
+        $query->where($column, $to_operator === '<' ? '<' : '<=', $to);
     }
 
     private function storeId()

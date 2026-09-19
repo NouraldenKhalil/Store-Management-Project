@@ -4,15 +4,19 @@ namespace App\Services;
 
 use App\enums\ContactType;
 use App\Http\Resources\BillResource;
+use App\Http\Resources\BillReturnResource;
 use App\Http\Resources\ContactResource;
+use App\Http\Resources\OpeningBalanceResource;
 use App\Http\Resources\PaymentResource;
 use App\Models\Contact;
 use App\Repositories\ContactRepository;
 use App\Traits\ApiResponseTrait;
+use App\Traits\DateTimeTrait;
 
 class ContactService
 {
     use ApiResponseTrait;
+    use DateTimeTrait;
 
     private ContactRepository $contactRepository;
 
@@ -54,20 +58,70 @@ class ContactService
     public function getContact(Contact $contact)
     {
         $bills = $contact->bills()
+            ->withExists('payment')
             ->orderBy('created_at', 'desc')
             ->get();
         $payments = $contact->payments()
             ->orderBy('created_at', 'desc')
             ->get();
+        // §2.9: قيود الرصيد السابق والمرتجعات (القديمة والمستقلة) لهذه الجهة
+        $openingBalances = $contact->openingBalances()
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->get();
+        $returns = $contact->billReturns()
+            ->with([
+                'contact',
+                // المنتج المحذوف ناعماً يبقى ظاهراً في سطور المرتجع
+                'items.product' => fn ($query) => $query->withTrashed(),
+                'items.product.unit' => fn ($query) => $query->withTrashed(),
+            ])
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->get();
 
         $data = [
             'contact' => ContactResource::make($contact),
             'bills' => BillResource::collection($bills),
-            'payments' => PaymentResource::collection($payments)
+            'payments' => PaymentResource::collection($payments),
+            'opening_balances' => OpeningBalanceResource::collection($openingBalances),
+            'returns' => BillReturnResource::collection($returns),
         ];
         return $this->sendResponse(
             $data,
             'تم الحصول على بيانات العميل بنجاح'
+        );
+    }
+
+    /**
+     * §2.10: بحث منتج في سطور فواتير جهة الاتصال ومرتجعاتها، مرتبة created_at تنازلياً.
+     */
+    public function searchProducts(array $inputs, Contact $contact)
+    {
+        $rows = $this->contactRepository->searchProductLines($contact->id, $inputs['keyword']);
+
+        $results = $rows->map(function ($row) {
+            $quantity = (int) $row->quantity;
+            $price = (float) $row->price;
+            $discount = (float) ($row->discount ?? 0);
+            return [
+                'source' => $row->source,
+                'document_id' => (int) $row->document_id,
+                'bill_type' => $row->source === 'bill' ? $row->bill_type : null,
+                'created_at' => $row->created_at ? $this->getDateTime($row->created_at) : null,
+                'product_id' => (int) $row->product_id,
+                'product_name' => $row->product_name,
+                'unit_name' => $row->unit_name,
+                'quantity' => $quantity,
+                'price' => $price,
+                'discount' => $discount,
+                'total' => $quantity * $price - $discount,
+            ];
+        })->values()->all();
+
+        return $this->sendResponse(
+            ['results' => $results],
+            'تم الحصول على نتائج البحث بنجاح'
         );
     }
 

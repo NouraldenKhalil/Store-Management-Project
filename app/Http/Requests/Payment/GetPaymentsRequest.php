@@ -4,7 +4,7 @@ namespace App\Http\Requests\Payment;
 
 use App\enums\ContactType;
 use App\Http\Requests\BaseRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Support\Tenant;
 use Illuminate\Validation\Rule;
 
 class GetPaymentsRequest extends BaseRequest
@@ -25,7 +25,7 @@ class GetPaymentsRequest extends BaseRequest
     public function rules(): array
     {
         return [
-            'contact_id' => 'sometimes|exists:contacts,id',
+            'contact_id' => ['sometimes', Tenant::exists('contacts')->withoutTrashed()],
             'contact_type' => ['sometimes', Rule::in(ContactType::values())],
             'created_at_from' => 'sometimes',
             'created_at_to' => 'sometimes',

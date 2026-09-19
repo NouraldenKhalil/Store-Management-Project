@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\enums\ContactType;
 use App\enums\PaymentDirection;
+use App\Models\Contact;
 use App\Models\Payment;
 use Illuminate\Support\Facades\DB;
 use Tymon\JWTAuth\Facades\JWTAuth;
@@ -30,10 +31,9 @@ class PaymentRepository
 
     public function getAllPayments(array $filters) {
         if (!empty($filters['contact_id'])) {
-            $contact = app(ContactRepository::class)->find($filters['contact_id']);
-            $query = $contact->payments()
-                ->with(['contact'])
-                ->orderBy('created_at', 'desc');;
+            $query = Payment::with(['contact'])
+                ->where('contact_id', $filters['contact_id'])
+                ->orderBy('created_at', 'desc');
         } else {
         $query = Payment::with(['contact'])
             ->orderBy('created_at', 'desc');
@@ -64,11 +64,16 @@ class PaymentRepository
             $payment_value = $payment->value;
             $contact_id = $payment->contact_id;
             $contactRepository = app(ContactRepository::class);
-            $contact = $contactRepository->find($contact_id);
+            // جهة الاتصال تُحمَّل فقط عند الحاجة لعكس الرصيد، ومع المحذوفة ناعماً:
+            // ContactRepository::find نوعه Contact غير قابل للـ null فكان يرمي
+            // TypeError (500) عند حذف دفعة لجهة اتصال محذوفة.
+            $contact = $money_recovery == 1
+                ? Contact::withTrashed()->find($contact_id)
+                : null;
             // عكس أثر الدفعة اعتماداً على اتجاهها (§0.2)
-            if ($money_recovery == 1 && $payment->direction == PaymentDirection::IN->value) {
+            if ($contact && $payment->direction == PaymentDirection::IN->value) {
                 $contactRepository->update_debts_value(-($payment_value), $contact);
-            } else if ($money_recovery == 1 && $payment->direction == PaymentDirection::OUT->value) {
+            } else if ($contact && $payment->direction == PaymentDirection::OUT->value) {
                 $contactRepository->update_debts_value($payment_value, $contact);
             }
             $payment->delete();

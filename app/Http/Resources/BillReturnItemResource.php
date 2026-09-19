@@ -2,13 +2,16 @@
 
 namespace App\Http\Resources;
 
-use App\Traits\DateTimeTrait;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * سطر المرتجع (مواصفات 1.3.0 §2.5).
+ * `product` بالشكل الكامل لـ ProductResource (يتضمن id · name · unit) لأن ProductModel.fromJson
+ * في التطبيق يتطلب quantity و price.
+ */
 class BillReturnItemResource extends JsonResource
 {
-    use DateTimeTrait;
     /**
      * Transform the resource into an array.
      *
@@ -16,14 +19,13 @@ class BillReturnItemResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $data = $this->resource->toArray($request);
-        $data['product'] = ProductResource::make($this->whenLoaded('product'));
-        if (isset($data['created_at'])) {
-            $data['created_at'] = $this->getDateTime($this->created_at);
-        }
-        if (isset($data['updated_at'])) {
-            $data['updated_at'] = $this->getDateTime($this->updated_at);
-        }
-        return $data;
+        return [
+            'id' => $this->id,
+            'product_id' => $this->product_id,
+            'quantity' => (int) $this->quantity,
+            'price' => (float) $this->price,
+            'cost' => $this->cost !== null ? (float) $this->cost : null,
+            'product' => ProductResource::make($this->whenLoaded('product')),
+        ];
     }
 }

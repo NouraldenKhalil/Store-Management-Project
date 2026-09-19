@@ -4,18 +4,25 @@ namespace App\Services;
 
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use App\Repositories\ProductMovementRepository;
 use App\Repositories\ProductRepository;
 use App\Traits\ApiResponseTrait;
+use Illuminate\Support\Carbon;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class ProductService
 {
     use ApiResponseTrait;
 
     private ProductRepository $productRepository;
+    private ProductMovementRepository $productMovementRepository;
 
-    public function __construct(ProductRepository $productRepository)
-    {
+    public function __construct(
+        ProductRepository $productRepository,
+        ProductMovementRepository $productMovementRepository
+    ) {
         $this->productRepository = $productRepository;
+        $this->productMovementRepository = $productMovementRepository;
     }
 
     public function getProducts(array $inputs)
@@ -70,5 +77,48 @@ class ProductService
             $data,
             'تم الحصول على تفاصيل المنتج بنجاح'
         );
+    }
+
+    /**
+     * حركة المنتج (§2.11). التاريخان اختياريان — بدونهما تُعرض كل الفترة.
+     */
+    public function getProductMovements(array $inputs, Product $product)
+    {
+        // تحقق صريح من ملكية المنتج إضافةً إلى الـ global scope
+        if ((int) $product->store_id !== (int) JWTAuth::user()->id) {
+            return $this->sendError('المنتج غير موجود', 404);
+        }
+
+        $created_at_from = !empty($inputs['created_at_from'])
+            ? Carbon::parse($inputs['created_at_from'])->format('Y-m-d H:i:s')
+            : null;
+
+        $created_at_to = !empty($inputs['created_at_to'])
+            ? $this->endOfPeriod($inputs['created_at_to'])
+            : null;
+
+        $data = $this->productMovementRepository->getProductMovements(
+            $product,
+            $created_at_from,
+            $created_at_to
+        );
+
+        return $this->sendResponse(
+            $data,
+            'تم الحصول على حركة المنتج بنجاح'
+        );
+    }
+
+    /**
+     * تاريخ نهاية الفترة: إذا وصل بلا وقت (منتصف الليل) يُعتبر نهاية اليوم
+     * حتى لا تُستبعد حركات اليوم الأخير عند اختيار فترة من منتقي التواريخ.
+     */
+    private function endOfPeriod(string $dateTime): string
+    {
+        $date = Carbon::parse($dateTime);
+        if ($date->format('H:i:s') === '00:00:00') {
+            $date = $date->endOfDay();
+        }
+        return $date->format('Y-m-d H:i:s');
     }
 }

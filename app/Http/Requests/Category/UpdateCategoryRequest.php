@@ -3,9 +3,7 @@
 namespace App\Http\Requests\Category;
 
 use App\Http\Requests\BaseRequest;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-use Tymon\JWTAuth\Facades\JWTAuth;
+use App\Support\Tenant;
 
 class UpdateCategoryRequest extends BaseRequest
 {
@@ -30,9 +28,7 @@ class UpdateCategoryRequest extends BaseRequest
             'name' => [
                 'required',
                 'string',
-                Rule::unique('categories')->where(function ($query) {
-                    return $query->where('store_id', JWTAuth::user()->id);
-                })->ignore($categoryId)
+                Tenant::unique('categories', 'name')->ignore($categoryId),
             ],
         ];
     }

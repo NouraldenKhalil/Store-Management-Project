@@ -3,9 +3,7 @@
 namespace App\Http\Requests\Contact;
 
 use App\Http\Requests\BaseRequest;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-use Tymon\JWTAuth\Facades\JWTAuth;
+use App\Support\Tenant;
 
 class StoreContactRequest extends BaseRequest
 {
@@ -28,14 +26,18 @@ class StoreContactRequest extends BaseRequest
             'name' => [
                 'required',
                 'string',
-                Rule::unique('contacts')->where(function ($query) {
-                    return $query->where('store_id', JWTAuth::user()->id);
-                })
+                Tenant::unique('contacts', 'name'),
             ],
             'store_name' => 'nullable|string',
             'address' => 'required|string',
-            'phone_number' => 'required|string|unique:contacts,phone_number',
+            // رقم الهاتف فريد داخل المتجر فقط (§3.9) — كان فريداً عبر كل المتاجر
+            'phone_number' => [
+                'required',
+                'string',
+                Tenant::unique('contacts', 'phone_number'),
+            ],
             'type' => 'required|in:زبون,مورد,زبون ومورد',
+            // توافق مع التطبيق القديم (≤1.2.1) §3.7: يتحوّل إلى قيد في opening_balances
             'opening_balance' => 'nullable|numeric',
         ];
     }

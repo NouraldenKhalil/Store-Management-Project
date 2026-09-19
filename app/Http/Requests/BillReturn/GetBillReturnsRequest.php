@@ -2,9 +2,8 @@
 
 namespace App\Http\Requests\BillReturn;
 
-use App\enums\RefundMethod;
 use App\Http\Requests\BaseRequest;
-use Illuminate\Validation\Rule;
+use App\Support\Tenant;
 
 class GetBillReturnsRequest extends BaseRequest
 {
@@ -24,11 +23,9 @@ class GetBillReturnsRequest extends BaseRequest
     public function rules(): array
     {
         return [
-            'bill_id' => 'sometimes|exists:bills,id',
-            'contact_id' => 'sometimes|exists:contacts,id',
-            'refund_method' => ['sometimes', Rule::in(RefundMethod::values())],
-            'created_at_from' => 'sometimes',
-            'created_at_to' => 'sometimes',
+            'contact_id' => ['sometimes', 'nullable', 'integer', Tenant::exists('contacts')],
+            'created_at_from' => 'sometimes|nullable|date',
+            'created_at_to' => 'sometimes|nullable|date',
         ];
     }
 }

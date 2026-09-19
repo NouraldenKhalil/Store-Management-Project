@@ -20,6 +20,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'activation' => \App\Http\Middleware\CheckActivationMiddleware::class,
             'admin.auth' => \App\Http\Middleware\AdminAuthMiddleware::class,
             ]);
+
+        // عزل المتاجر (§3.9): التحقق من التوكن يسبق ربط نماذج المسار (route model binding)،
+        // فيُحمَّل {bill}/{contact}/... مقيّداً بمتجر صاحب التوكن. بدونه كان الربط يسبق المصادقة:
+        // طلب بلا توكن يأخذ 401 لمعرّف موجود و404 لغير الموجود (كشف وجود السجلات)، وفي عملية
+        // تخدم أكثر من طلب يُربط النموذج بمتجر الطلب السابق.
+        $middleware->prependToPriorityList(
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            \App\Http\Middleware\VerifyJwtToken::class
+        );
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->renderable(function (NotFoundHttpException $e) {

@@ -3,9 +3,7 @@
 namespace App\Http\Requests\Unit;
 
 use App\Http\Requests\BaseRequest;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-use Tymon\JWTAuth\Facades\JWTAuth;
+use App\Support\Tenant;
 
 class StoreUnitRequest extends BaseRequest
 {
@@ -28,16 +26,12 @@ class StoreUnitRequest extends BaseRequest
             'name' => [
                 'required',
                 'string',
-                Rule::unique('units')->where(function ($query) {
-                    return $query->where('store_id', JWTAuth::user()->id);
-                })
+                Tenant::unique('units', 'name'),
             ],
             'symbol' => [
                 'required',
                 'string',
-                Rule::unique('units')->where(function ($query) {
-                    return $query->where('store_id', $this->store_id);
-                })
+                Tenant::unique('units', 'symbol'),
             ],
         ];
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Product\GetProductMovementsRequest;
 use App\Http\Requests\Product\GetProductsRequest;
 use App\Http\Requests\Product\SearchProductsRequest;
 use App\Http\Requests\Product\StoreProductRequest;
@@ -39,6 +40,10 @@ class ProductController extends Controller
 
     public function destroy(Product $product) {
         return $this->productService->deleteProduct($product);
+    }
+
+    public function movements(GetProductMovementsRequest $request, Product $product) {
+        return $this->productService->getProductMovements($request->validated(), $product);
     }
 
 }

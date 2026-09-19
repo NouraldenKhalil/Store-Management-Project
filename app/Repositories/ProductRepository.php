@@ -36,6 +36,42 @@ class ProductRepository
         return $product->update(['quantity' => $new_quantity]);
     }
 
+    /**
+     * جلب المنتج لتعديل مخزونه/تكلفته داخل معاملة: يشمل المحذوف ناعماً (سطور فواتير قديمة
+     * قد تشير إليه) ويقفل الصف حتى نهاية المعاملة لمنع تضارب الكميات.
+     */
+    public function findForStockUpdate(int $productId): ?Product
+    {
+        return Product::withTrashed()->lockForUpdate()->find($productId);
+    }
+
+    /**
+     * سعر التكلفة بالمتوسط المتحرك (§3.2) — يُستدعى لسطر شراء (فاتورة مورد) **قبل** زيادة المخزون.
+     *
+     *   stock_prev = max(quantity, 0)
+     *   new_cost   = cost_prev == 0 ? unit_net
+     *              : (stock_prev × cost_prev + qty × unit_net) / (stock_prev + qty)
+     *
+     * @param int   $qty     الكمية المشتراة (أو الزيادة Δ عند تعديل فاتورة مورد)
+     * @param float $unitNet صافي سعر الوحدة بعد الحسم = (qty × price − discount) / qty
+     */
+    public function applyPurchaseCost(Product $product, int $qty, float $unitNet): void
+    {
+        if ($qty <= 0) {
+            return;
+        }
+
+        $stockPrev = max((int) $product->quantity, 0);
+        $costPrev = (float) ($product->cost_price ?? 0);
+
+        $newCost = $costPrev == 0.0
+            ? $unitNet
+            : ($stockPrev * $costPrev + $qty * $unitNet) / ($stockPrev + $qty);
+
+        $product->cost_price = $newCost;
+        $product->save();
+    }
+
     public function delete(Product $product)
     {
         $this->deleteImages([$product->image]);

@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Product;
 
 use App\Http\Requests\BaseRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Support\Tenant;
 
 class GetProductsRequest extends BaseRequest
 {
@@ -23,7 +23,7 @@ class GetProductsRequest extends BaseRequest
     public function rules(): array
     {
         return [
-            'category_id' => 'sometimes|exists:categories,id',
+            'category_id' => ['sometimes', Tenant::exists('categories')],
         ];
     }
 }

@@ -51,8 +51,10 @@ class BillService
     }
 
     public function storeBill(array $inputs) {
-        $this->billRepository->create($inputs);
-        return $this->sendResponse([], 'تم إضافة الفاتورة بنجاح', 201);
+        $bill = $this->billRepository->create($inputs);
+
+        // رقم الفاتورة يُعاد ليطبعه الكاشير على الإيصال (§3.4 من مواصفات 1.4)
+        return $this->sendResponse(['bill_id' => $bill->id], 'تم إضافة الفاتورة بنجاح', 201);
     }
 
     public function updateBill(array $inputs, Bill $bill)

@@ -13,12 +13,14 @@ use Illuminate\Support\Facades\DB;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
 /**
- * قواعد الفاتورة (مواصفات 1.3.0):
+ * قواعد الفاتورة (مواصفات 1.3.0، مع قاعدة التكلفة الجديدة من 1.4.0):
  *
  * مجموع السطر (§0.3): quantity × price − discount · total_value = Σ مجموع السطور.
  *
- * التكلفة (§3.2):
- *   سطر شراء (مورد)  → متوسط متحرك على products.cost_price قبل زيادة المخزون، و bill_items.cost = null
+ * التكلفة (§2 من مواصفات 1.4):
+ *   سطر شراء (مورد)  → bill_items.cost = null، و products.cost_price يُعاد حسابه من قاعدة البيانات
+ *                      بعد كتابة/حذف السطور: صافي سعر الوحدة في أحدث سطر شراء باقٍ للمنتج
+ *                      (ProductRepository::refreshCostFromLastPurchase)
  *   سطر بيع (زبون)   → bill_items.cost = products.cost_price لحظة الحفظ
  *
  * الرصيد (§0.1): غير مدفوعة: مورد += total · زبون خاص −= total · زبون عام لا شيء.
@@ -48,16 +50,13 @@ class BillRepository
 
             $billItemRepository = app(BillItemRepository::class);
             $productRepository = app(ProductRepository::class);
+            $purchasedProductIds = [];
             foreach ($lines as $line) {
                 $product = $this->lockProduct($productRepository, $line['product_id']);
 
                 if ($isSupplier) {
-                    // §3.2: المتوسط المتحرك يُحسب قبل زيادة المخزون
-                    $productRepository->applyPurchaseCost(
-                        $product,
-                        $line['quantity'],
-                        $line['total'] / $line['quantity']
-                    );
+                    // §2.2: التكلفة تُحسب بعد كتابة السطور، لا من السطر نفسه
+                    $purchasedProductIds[$line['product_id']] = true;
                     $cost = null;
                 } else {
                     $cost = (float) ($product->cost_price ?? 0);
@@ -77,6 +76,9 @@ class BillRepository
                     $product
                 );
             }
+
+            // §2.2: بعد كتابة كل السطور — التكلفة تُقرأ من القاعدة لكل منتج اشتُري
+            $this->refreshPurchaseCosts($productRepository, array_keys($purchasedProductIds));
 
             if ($data['paid'] == 0) {
                 if ($bill->type == BillType::SUPPLIER->value) {
@@ -108,7 +110,7 @@ class BillRepository
      *
      * 1. تجميع الكميات القديمة والجديدة لكل منتج.
      * 2. المخزون: بيع stock += old − new · مورد stock += new − old، ورفض أي إنقاص يجعل المخزون سالباً.
-     * 3. التكلفة: مورد → متوسط متحرك على الزيادة Δ>0 فقط · بيع → المنتج الموجود سابقاً يحتفظ بتكلفته القديمة.
+     * 3. التكلفة: بيع → المنتج الموجود سابقاً يحتفظ بتكلفته القديمة · مورد → تُعاد بعد استبدال السطور (§2.2).
      * 4. استبدال السطور.
      * 5. المال: دفعة مرتبطة → تحديث قيمتها وتاريخها بلا مسّ الرصيد، وإلا فرق المجموع على الرصيد حسب النوع.
      * 6. تحديث total_value و created_at و note.
@@ -135,14 +137,12 @@ class BillRepository
             $lines = $this->normalizeLines($data['items']);
             $newTotal = $this->calculateTotalValue($lines);
             $newQty = [];
-            $newNet = [];
             foreach ($lines as $line) {
                 $productId = $line['product_id'];
                 $newQty[$productId] = ($newQty[$productId] ?? 0) + $line['quantity'];
-                $newNet[$productId] = ($newNet[$productId] ?? 0) + $line['total'];
             }
 
-            // (2) + (3) المخزون والتكلفة — بترتيب ثابت للمعرّفات لتفادي تعارض الأقفال
+            // (2) المخزون — بترتيب ثابت للمعرّفات لتفادي تعارض الأقفال
             $productIds = array_unique(array_merge(array_keys($oldQty), array_keys($newQty)));
             sort($productIds);
 
@@ -163,11 +163,6 @@ class BillRepository
 
                 if ($stockDelta < 0 && $product->quantity + $stockDelta < 0) {
                     throw new NotAvailableDeleteException("الكمية الموجودة لديك من المنتج {$product->name} غير كافية");
-                }
-
-                if ($isSupplier && $new > $old) {
-                    // §3.2: المعادلة على الزيادة فقط، بصافي سعر الوحدة الجديد، قبل زيادة المخزون
-                    $productRepository->applyPurchaseCost($product, $new - $old, $newNet[$productId] / $new);
                 }
 
                 if ($stockDelta != 0) {
@@ -198,6 +193,11 @@ class BillRepository
                     'discount' => $line['discount'],
                     'cost' => $cost,
                 ]);
+            }
+
+            // §2.2: بعد استبدال السطور — لكل منتج تأثّر (اتحاد القديم والجديد)
+            if ($isSupplier) {
+                $this->refreshPurchaseCosts($productRepository, $productIds);
             }
 
             // (5) المال
@@ -250,6 +250,17 @@ class BillRepository
             // (دفعتها المرتبطة تُحذف تلقائياً بالـ cascade)
             $hasLinkedPayment = $bill->payment()->exists();
 
+            $productRepository = app(ProductRepository::class);
+
+            // §2.2: معرّفات منتجات الشراء تُقرأ قبل الحذف (السطور تُحذف بالـ cascade مع الفاتورة)،
+            // ثم تُعاد التكلفة بعده — فتعود إلى الشراء الأسبق الباقي، مهما كانت قيمة money_recovery.
+            $purchasedProductIds = [];
+            if ($bill->type == BillType::SUPPLIER->value) {
+                foreach ($bill->bill_items()->get() as $item) {
+                    $purchasedProductIds[(int) $item->product_id] = true;
+                }
+            }
+
             if ($money_recovery == 1) {
                 $quantities = [];
                 foreach ($bill->bill_items()->get() as $item) {
@@ -257,8 +268,6 @@ class BillRepository
                     $quantities[$productId] = ($quantities[$productId] ?? 0) + (int) $item->quantity;
                 }
                 ksort($quantities);
-
-                $productRepository = app(ProductRepository::class);
 
                 if ($bill->type == BillType::SUPPLIER->value) {
                     if (!$hasLinkedPayment) {
@@ -290,6 +299,8 @@ class BillRepository
                 }
             }
             $bill->delete();
+
+            $this->refreshPurchaseCosts($productRepository, array_keys($purchasedProductIds));
         });
     }
 
@@ -342,6 +353,22 @@ class BillRepository
             ];
         }
         return $lines;
+    }
+
+    /**
+     * إعادة حساب سعر التكلفة لكل منتج تأثّر بفاتورة مورد (§2.2).
+     * تُستدعى **بعد** كتابة أو حذف سطور الفاتورة، وبترتيب ثابت للمعرّفات.
+     *
+     * @param array<int, int|string> $productIds
+     */
+    private function refreshPurchaseCosts(ProductRepository $productRepository, array $productIds): void
+    {
+        $productIds = array_unique(array_map('intval', $productIds));
+        sort($productIds);
+
+        foreach ($productIds as $productId) {
+            $productRepository->refreshCostFromLastPurchase($productId);
+        }
     }
 
     private function calculateTotalValue(array $lines): float

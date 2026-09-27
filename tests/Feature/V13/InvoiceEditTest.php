@@ -143,7 +143,7 @@ class InvoiceEditTest extends V13TestCase
         $this->assertSame(2, (int) $items[0]->quantity);
     }
 
-    public function test_supplier_edit_increase_applies_moving_average_on_delta(): void
+    public function test_supplier_edit_increase_recomputes_cost_from_the_edited_line(): void
     {
         $store = $this->createStore();
         $product = $this->createProduct($store, ['quantity' => 0, 'cost_price' => 0]);
@@ -160,15 +160,15 @@ class InvoiceEditTest extends V13TestCase
             'items' => [['product_id' => $product->id, 'quantity' => 15, 'price' => 80]],
         ])->assertOk();
 
-        // Δ = 5 بصافي 80، قبل زيادة المخزون: (10×60 + 5×80) / 15
-        $this->assertMoney((10 * 60 + 5 * 80) / 15, $this->costPrice($product->id));
+        // §2.1 (1.4.0): السطر صار 15×80 وهو أحدث شراء باقٍ → التكلفة = 80 (لا متوسط على Δ)
+        $this->assertMoney(80, $this->costPrice($product->id));
         $this->assertSame(15, $this->stock($product->id));
         // مورد: debts += (1200 − 600)
         $this->assertMoney(1200, $this->balance($supplier->id));
         $this->assertNull($this->billItems($billId)[0]->cost);
     }
 
-    public function test_supplier_edit_decrease_keeps_cost_and_rejects_negative_stock(): void
+    public function test_supplier_edit_decrease_recomputes_cost_and_rejects_negative_stock(): void
     {
         $store = $this->createStore();
         $product = $this->createProduct($store, ['quantity' => 0, 'cost_price' => 0]);
@@ -179,13 +179,14 @@ class InvoiceEditTest extends V13TestCase
             ['product_id' => $product->id, 'quantity' => 10, 'price' => 50],
         ]);
 
-        // إنقاص الشراء من 10 إلى 6: مسموح (المخزون 10 → 6)، والتكلفة لا تتغيّر
+        // إنقاص الشراء من 10 إلى 6: مسموح (المخزون 10 → 6)
         $this->asStore($store)->postJson("/api/bill/{$billId}", [
             'created_at' => '2026-09-10 10:00:00',
             'items' => [['product_id' => $product->id, 'quantity' => 6, 'price' => 70]],
         ])->assertOk();
         $this->assertSame(6, $this->stock($product->id));
-        $this->assertMoney(50, $this->costPrice($product->id));
+        // §2.1 (1.4.0): التكلفة تُقرأ من السطر بعد التعديل مهما كان اتجاه التغيير
+        $this->assertMoney(70, $this->costPrice($product->id));
         $this->assertMoney(420, $this->balance($supplier->id));
 
         // بيع 5 → المخزون 1، ثم إنقاص الشراء إلى 2 يجعل المخزون 1 + (2 − 6) = −3 → رفض

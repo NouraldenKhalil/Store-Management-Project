@@ -2,8 +2,10 @@
 
 namespace App\Repositories;
 
+use App\enums\BillType;
 use App\Models\Product;
 use App\Traits\ImageTrait;
+use Illuminate\Support\Facades\DB;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
 class ProductRepository
@@ -46,30 +48,47 @@ class ProductRepository
     }
 
     /**
-     * سعر التكلفة بالمتوسط المتحرك (§3.2) — يُستدعى لسطر شراء (فاتورة مورد) **قبل** زيادة المخزون.
+     * سعر التكلفة = صافي سعر الوحدة في **أحدث سطر شراء موجود** للمنتج (§2.1) —
+     * يستبدل المتوسط المرجَّح applyPurchaseCost نهائياً.
      *
-     *   stock_prev = max(quantity, 0)
-     *   new_cost   = cost_prev == 0 ? unit_net
-     *              : (stock_prev × cost_prev + qty × unit_net) / (stock_prev + qty)
+     *   unit_net = (quantity × price − discount) / quantity
+     *   «أحدث» = أكبر bills.created_at، ثم أكبر bills.id، ثم أكبر bill_items.id
+     *             (الأخير يفصل بين سطرين لنفس المنتج داخل الفاتورة الواحدة).
      *
-     * @param int   $qty     الكمية المشتراة (أو الزيادة Δ عند تعديل فاتورة مورد)
-     * @param float $unitNet صافي سعر الوحدة بعد الحسم = (qty × price − discount) / qty
+     * يُقرأ من قاعدة البيانات لا من السطر المكتوب (§2.2)، لذلك **يُستدعى بعد**
+     * كتابة أو حذف سطور الفاتورة: هكذا يعود السعر إلى الشراء الأسبق عند حذف أحدث
+     * فاتورة، ولا يطغى تعديلُ فاتورة قديمة على شراء أحدث منها.
+     *
+     * إن لم يبقَ للمنتج أي سطر شراء: لا تُمسّ cost_price (تبقى القيمة اليدوية).
+     *
+     * القراءة بـ DB::table (بلا global scopes) لأن المنتج وسطوره في متجر واحد أصلاً،
+     * والكتابة عبر Product::withTrashed لتشمل المنتج المحذوف ناعماً.
      */
-    public function applyPurchaseCost(Product $product, int $qty, float $unitNet): void
+    public function refreshCostFromLastPurchase(int $productId): void
     {
-        if ($qty <= 0) {
+        $line = DB::table('bill_items')
+            ->join('bills', 'bills.id', '=', 'bill_items.bill_id')
+            ->where('bill_items.product_id', $productId)
+            ->where('bills.type', BillType::SUPPLIER->value)
+            ->where('bill_items.quantity', '>', 0)
+            ->orderByDesc('bills.created_at')
+            ->orderByDesc('bills.id')
+            ->orderByDesc('bill_items.id')
+            ->select(['bill_items.quantity', 'bill_items.price', 'bill_items.discount'])
+            ->first();
+
+        if ($line === null) {
             return;
         }
 
-        $stockPrev = max((int) $product->quantity, 0);
-        $costPrev = (float) ($product->cost_price ?? 0);
+        $quantity = (int) $line->quantity;
+        if ($quantity <= 0) {
+            return;
+        }
 
-        $newCost = $costPrev == 0.0
-            ? $unitNet
-            : ($stockPrev * $costPrev + $qty * $unitNet) / ($stockPrev + $qty);
+        $unitNet = ($quantity * (float) $line->price - (float) $line->discount) / $quantity;
 
-        $product->cost_price = $newCost;
-        $product->save();
+        Product::withTrashed()->whereKey($productId)->update(['cost_price' => $unitNet]);
     }
 
     public function delete(Product $product)

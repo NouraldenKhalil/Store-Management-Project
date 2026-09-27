@@ -5,11 +5,14 @@ namespace Tests\Feature\V13;
 use Illuminate\Support\Facades\DB;
 
 /**
- * §3.2 — سعر التكلفة بالمتوسط المتحرك عند إنشاء فاتورة مورد.
+ * سعر التكلفة عند إنشاء فاتورة مورد.
+ *
+ * حُدّثت لقاعدة 1.4.0 (§2.1): التكلفة = صافي سعر الوحدة في **أحدث** سطر شراء،
+ * بدل المتوسط المرجّح على المخزون السابق الذي كانت تفرضه §3.2 من مواصفات 1.3.
  */
 class SupplierCostTest extends V13TestCase
 {
-    public function test_supplier_invoice_applies_moving_average_on_existing_stock_and_cost(): void
+    public function test_supplier_invoice_takes_unit_net_and_ignores_previous_stock_and_cost(): void
     {
         $store = $this->createStore();
         $product = $this->createProduct($store, ['quantity' => 10, 'cost_price' => 50]);
@@ -20,8 +23,8 @@ class SupplierCostTest extends V13TestCase
             ['product_id' => $product->id, 'quantity' => 10, 'price' => 70, 'discount' => 100],
         ]);
 
-        // (10×50 + 10×60) / 20 = 55
-        $this->assertMoney(55, $this->costPrice($product->id));
+        // §2.1: صافي سعر الوحدة وحده — المخزون والتكلفة السابقان لا يدخلان
+        $this->assertMoney(60, $this->costPrice($product->id));
         $this->assertSame(20, $this->stock($product->id));
         $this->assertMoney(600, $this->bill($billId)->total_value);
         // مورد غير مدفوعة: debts_value += total
@@ -45,7 +48,7 @@ class SupplierCostTest extends V13TestCase
         $this->assertSame(9, $this->stock($product->id));
     }
 
-    public function test_negative_stock_counts_as_zero_in_moving_average(): void
+    public function test_stock_level_does_not_affect_cost(): void
     {
         $store = $this->createStore();
         $product = $this->createProduct($store, ['quantity' => -3, 'cost_price' => 10]);
@@ -55,12 +58,12 @@ class SupplierCostTest extends V13TestCase
             ['product_id' => $product->id, 'quantity' => 2, 'price' => 20],
         ]);
 
-        // stock_prev = max(−3, 0) = 0 → (0×10 + 2×20) / 2 = 20
+        // المخزون السالب والتكلفة السابقة لا يدخلان: unit_net = (2×20) / 2 = 20
         $this->assertMoney(20, $this->costPrice($product->id));
         $this->assertSame(-1, $this->stock($product->id));
     }
 
-    public function test_same_product_on_two_supplier_lines_averages_line_by_line(): void
+    public function test_same_product_on_two_supplier_lines_takes_the_last_line(): void
     {
         $store = $this->createStore();
         $product = $this->createProduct($store, ['quantity' => 0, 'cost_price' => 0]);
@@ -71,8 +74,8 @@ class SupplierCostTest extends V13TestCase
             ['product_id' => $product->id, 'quantity' => 10, 'price' => 20],
         ]);
 
-        // السطر 1: 0 → 10 · السطر 2: (10×10 + 10×20) / 20 = 15
-        $this->assertMoney(15, $this->costPrice($product->id));
+        // §2.1: أحدث سطر داخل الفاتورة نفسها (أكبر bill_items.id) = 20
+        $this->assertMoney(20, $this->costPrice($product->id));
         $this->assertSame(20, $this->stock($product->id));
     }
 
@@ -94,7 +97,7 @@ class SupplierCostTest extends V13TestCase
         $this->assertMoney(27, $this->costPrice($product->id));
     }
 
-    public function test_deleting_supplier_invoice_does_not_change_cost_price(): void
+    public function test_deleting_the_only_supplier_invoice_keeps_the_last_known_cost(): void
     {
         $store = $this->createStore();
         $product = $this->createProduct($store, ['quantity' => 0, 'cost_price' => 0]);
@@ -107,6 +110,7 @@ class SupplierCostTest extends V13TestCase
 
         $this->asStore($store)->deleteJson("/api/bill/{$billId}", ['money_recovery' => 1])->assertOk();
 
+        // §2.1: لم يبقَ أي سطر شراء → لا تُمسّ cost_price
         $this->assertMoney(40, $this->costPrice($product->id));
         $this->assertSame(0, $this->stock($product->id));
         $this->assertMoney(0, $this->balance($supplier->id));

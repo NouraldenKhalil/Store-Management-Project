@@ -17,9 +17,11 @@ class Product extends Model
         'name',
         'description',
         'image',
+        // باركود المنتج — اختياري، فريد داخل المتجر الواحد (§1.1)
+        'barcode',
         'quantity',
         'price',
-        // سعر التكلفة (متوسط متحرك §3.2)
+        // سعر التكلفة = صافي سعر الوحدة في أحدث سطر شراء (§2.1)
         'cost_price',
         'category_id',
         'unit_id',

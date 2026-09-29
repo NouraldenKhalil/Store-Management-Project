@@ -61,6 +61,20 @@ class ProductService
         return $this->sendResponse([], 'تم تحديث بيانات المنتج بنجاح', 201);
     }
 
+    /**
+     * تعديل أسعار عدة منتجات بطلب واحد (§1.1). التحقق ضمن BulkPricesRequest،
+     * والكتابة كلها معاملة واحدة في المستودع.
+     */
+    public function bulkUpdatePrices(array $inputs)
+    {
+        $updated = $this->productRepository->bulkUpdatePrices($inputs['items']);
+
+        return $this->sendResponse(
+            ['updated' => $updated],
+            'تم تحديث الأسعار بنجاح'
+        );
+    }
+
     public function deleteProduct(Product $product)
     {
         $this->productRepository->delete($product);

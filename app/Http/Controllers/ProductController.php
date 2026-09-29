@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Product\BulkPricesRequest;
 use App\Http\Requests\Product\GetProductMovementsRequest;
 use App\Http\Requests\Product\GetProductsRequest;
 use App\Http\Requests\Product\SearchProductsRequest;
@@ -36,6 +37,15 @@ class ProductController extends Controller
 
     public function update(UpdateProductRequest $request, Product $product) {
         return $this->productService->updateProduct($request->validated(), $product);
+    }
+
+    /**
+     * تعديل أسعار عدة منتجات دفعة واحدة (§1.1).
+     * المسار مسجَّل قبل POST /product/{product} وإلا التقطه مسار التعديل
+     * فاعتبر الكلمة bulk-prices معرّفَ منتج.
+     */
+    public function bulkPrices(BulkPricesRequest $request) {
+        return $this->productService->bulkUpdatePrices($request->validated());
     }
 
     public function destroy(Product $product) {

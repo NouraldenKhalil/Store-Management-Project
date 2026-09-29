@@ -91,6 +91,51 @@ class ProductRepository
         Product::withTrashed()->whereKey($productId)->update(['cost_price' => $unitNet]);
     }
 
+    /**
+     * تعديل أسعار عدة منتجات دفعة واحدة (§1.1) — كل الطلب معاملة واحدة، فإن سقط
+     * سطر لم يُكتب شيء منه إطلاقاً.
+     *
+     * يُكتب الحقل المُرسل فقط: الغائب (أو null) يُحذف من مصفوفة التعديل بدل أن
+     * يُكتب null فوق القيمة المحفوظة — العمودان price و cost_price غير قابلين
+     * لـ null في القاعدة أصلاً.
+     *
+     * **لا يُستدعى هنا** refreshCostFromLastPurchase: هذا تعديل يدوي صريح من
+     * المستخدم ويجب أن يبقى كما أدخله، لا أن يعيده آخر سطر شراء.
+     *
+     * التعديل عبر Product::query() فيمرّ بـ global scope المتجر (عزل مزدوج مع
+     * التحقق)، وبلا subquery على جدول products نفسه (خطأ MySQL 1093).
+     *
+     * @param array<int, array{id:int|string, price?:float|int|null, cost_price?:float|int|null}> $items
+     * @return int عدد المنتجات التي كُتب لها سعر
+     */
+    public function bulkUpdatePrices(array $items): int
+    {
+        return DB::transaction(function () use ($items) {
+            $updated = 0;
+
+            foreach ($items as $item) {
+                $attributes = [];
+
+                // isset تتجاهل الغائب و null معاً: كلاهما «بلا تغيير»
+                if (isset($item['price'])) {
+                    $attributes['price'] = (float) $item['price'];
+                }
+                if (isset($item['cost_price'])) {
+                    $attributes['cost_price'] = (float) $item['cost_price'];
+                }
+
+                if ($attributes === []) {
+                    continue;
+                }
+
+                Product::query()->whereKey((int) $item['id'])->update($attributes);
+                $updated++;
+            }
+
+            return $updated;
+        });
+    }
+
     public function delete(Product $product)
     {
         $this->deleteImages([$product->image]);

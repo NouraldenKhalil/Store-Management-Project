@@ -105,13 +105,43 @@ class PlatformRestrictionTest extends V13TestCase
 
     /* ------------------------------ الفرض على كل طلب ------------------------------ */
 
-    public function test_a_token_without_a_platform_claim_is_rejected(): void
+    /**
+     * التوكن محفوظ دائماً على الجهاز ولا شيء يعيد إصداره، فرفض التوكنات
+     * القديمة يعني إجبار كل مستخدم قائم على حذف متجره. تمرّ ما دام الحساب
+     * غير مقيّد — القيد بلا معنى حين تكون المنصّتان مسموحتين.
+     */
+    public function test_an_old_token_still_works_for_an_unrestricted_account(): void
     {
         $store = $this->createStore('متجر', 'both');
 
+        $this->getWithToken($this->legacyToken($store))->assertOk();
+    }
+
+    public function test_an_old_token_is_rejected_for_a_restricted_account(): void
+    {
+        $store = $this->createStore('متجر حاسوب', 'desktop');
+
         $this->getWithToken($this->legacyToken($store))
             ->assertStatus(401)
-            ->assertJsonPath('error_message', 'يجب تحديث التطبيق للمتابعة');
+            ->assertJsonPath('error_message', 'انتهت الجلسة، سجّل الدخول من جديد')
+            ->assertJsonPath('data.reauth_required', true);
+    }
+
+    /**
+     * تقييد حساب كان مفتوحاً يُبطل التوكن القديم فوراً، فلا ينجو أحد من
+     * القيد لمجرّد أن توكنه أقدم من الميزة.
+     */
+    public function test_restricting_an_account_invalidates_its_old_token(): void
+    {
+        $store = $this->createStore('متجر', 'both');
+        $token = $this->legacyToken($store);
+
+        $this->getWithToken($token)->assertOk();
+
+        DB::table('stores')->where('id', $store->id)
+            ->update(['allowed_platforms' => 'mobile']);
+
+        $this->getWithToken($token)->assertStatus(401);
     }
 
     public function test_a_valid_token_stops_working_once_the_admin_forbids_its_platform(): void

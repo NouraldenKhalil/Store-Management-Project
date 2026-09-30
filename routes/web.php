@@ -31,5 +31,6 @@ Route::prefix('admin')->group(function () {
         Route::post('stores/{store}/extend', [AdminStoreController::class, 'extend'])->name('admin.stores.extend');
         Route::post('stores/{store}/reset-password', [AdminStoreController::class, 'resetPassword'])->name('admin.stores.resetPassword');
         Route::post('stores/{store}/suspend', [AdminStoreController::class, 'suspend'])->name('admin.stores.suspend');
+        Route::post('stores/{store}/platform', [AdminStoreController::class, 'updatePlatform'])->name('admin.stores.updatePlatform');
     });
 });

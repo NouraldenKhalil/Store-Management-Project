@@ -22,6 +22,41 @@ class Store extends Authenticatable implements JWTSubject
         'password'
     ];
 
+    /** المنصّات التي يقبلها الخادم في الطلبات (§2 من مواصفات 1.6). */
+    public const PLATFORMS = ['desktop', 'mobile'];
+
+    /** قيم عمود `allowed_platforms` ونصّها العربي في لوحة الإدارة (§5). */
+    public const PLATFORM_LABELS = [
+        'both' => 'كمبيوتر وجوال',
+        'desktop' => 'كمبيوتر فقط',
+        'mobile' => 'جوال فقط',
+    ];
+
+    /**
+     * هل يُسمح لهذا الحساب بالدخول من [$platform]؟
+     *
+     * مصدر الحقيقة الوحيد للقاعدة: يستعمله فحصُ تسجيل الدخول وفحصُ كل طلب
+     * في `VerifyJwtToken` معاً، فلا ينحرف أحدهما عن الآخر.
+     */
+    public function allowsPlatform(string $platform): bool
+    {
+        return $this->allowed_platforms === 'both'
+            || $this->allowed_platforms === $platform;
+    }
+
+    /**
+     * نصّ الرفض العربي الموافق لقيد هذا الحساب (§3).
+     *
+     * يُستدعى فقط بعد أن يرفض [allowsPlatform]، أي حين يكون القيد
+     * `desktop` أو `mobile` — و`both` لا يرفض شيئاً.
+     */
+    public function platformDenialMessage(): string
+    {
+        return $this->allowed_platforms === 'desktop'
+            ? 'هذا الحساب مسموح له بالدخول من الكمبيوتر فقط'
+            : 'هذا الحساب مسموح له بالدخول من الجوال فقط';
+    }
+
     // Rest omitted for brevity
 
     /**

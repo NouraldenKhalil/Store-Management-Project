@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CreateStoreRequest;
 use App\Http\Requests\Admin\ExtendSubscriptionRequest;
+use App\Http\Requests\Admin\UpdatePlatformRequest;
 use App\Models\Store;
 use App\Services\AdminStoreService;
 use Illuminate\Http\Request;
@@ -69,6 +70,18 @@ class AdminStoreController extends Controller
         return redirect()
             ->route('admin.stores.index')
             ->with('status', 'تم تمديد اشتراك "' . $store->name . '" حتى ' . $expire->format('Y-m-d'));
+    }
+
+    public function updatePlatform(UpdatePlatformRequest $request, Store $store)
+    {
+        $this->adminStoreService->updatePlatform(
+            $store,
+            $request->validated()['allowed_platforms']
+        );
+
+        return redirect()
+            ->route('admin.stores.index')
+            ->with('status', 'تم تحديث منصّات الدخول لـ "' . $store->name . '"');
     }
 
     public function resetPassword(Store $store)

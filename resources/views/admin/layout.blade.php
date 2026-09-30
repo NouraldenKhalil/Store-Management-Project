@@ -76,8 +76,9 @@
         .grid { display: grid; gap: 12px; }
         .grid-5 { grid-template-columns: repeat(5, 1fr); }
         .grid-4 { grid-template-columns: repeat(4, 1fr); }
-        @media (max-width: 900px) { .grid-5, .grid-4 { grid-template-columns: 1fr 1fr; } }
-        @media (max-width: 560px) { .grid-5, .grid-4 { grid-template-columns: 1fr; } }
+        .grid-3 { grid-template-columns: repeat(3, 1fr); }
+        @media (max-width: 900px) { .grid-5, .grid-4, .grid-3 { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 560px) { .grid-5, .grid-4, .grid-3 { grid-template-columns: 1fr; } }
         table { width: 100%; border-collapse: collapse; font-size: 14px; }
         th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: right; }
         th { color: var(--muted); font-weight: 600; font-size: 13px; }

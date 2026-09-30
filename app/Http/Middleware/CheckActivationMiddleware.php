@@ -21,7 +21,14 @@ class CheckActivationMiddleware
     {
         $store = JWTAuth::user();
         if ($store->expire_date <= now()) {
-            return $this->sendError('انتهى اشتراكك بالنظام، يجب عليك تجديد الاشتراك.', 403);
+            // session_ended: علامة يقرأها التطبيق ليخرج المستخدم، بدل مطابقة
+            // نصّ الرسالة العربية. النصّ نفسه لم يتغيّر فالنسخ القديمة
+            // التي تطابقه تبقى تعمل.
+            return $this->sendError(
+                'انتهى اشتراكك بالنظام، يجب عليك تجديد الاشتراك.',
+                403,
+                ['session_ended' => true]
+            );
         }
         return $next($request);
     }

@@ -81,7 +81,7 @@
         <h2>إنشاء حساب جديد</h2>
         <form method="POST" action="{{ route('admin.stores.store') }}">
             @csrf
-            <div class="grid grid-5">
+            <div class="grid grid-3">
                 <div>
                     <label for="name">اسم المتجر</label>
                     <input id="name" name="name" value="{{ old('name') }}" required>
@@ -102,6 +102,15 @@
                     <label for="days_active">مدة الاشتراك (يوم)</label>
                     <input id="days_active" name="days_active" type="number" min="1" max="3650"
                            value="{{ old('days_active', 30) }}" required>
+                </div>
+                <div>
+                    <label for="allowed_platforms">المنصّات المسموحة</label>
+                    <select id="allowed_platforms" name="allowed_platforms" required>
+                        @foreach (\App\Models\Store::PLATFORM_LABELS as $value => $label)
+                            <option value="{{ $value }}"
+                                @selected(old('allowed_platforms', 'both') === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
             <div style="height: 14px;"></div>
@@ -139,6 +148,7 @@
                         <th>ينتهي في</th>
                         <th>المتبقي</th>
                         <th>الحالة</th>
+                        <th>المنصّة</th>
                         <th>الإجراءات</th>
                     </tr>
                     </thead>
@@ -170,6 +180,20 @@
                                 @else
                                     <span class="badge badge-green">نشط</span>
                                 @endif
+                            </td>
+                            <td>
+                                {{-- التغيير يسري من أول طلب بلا طرد الأجهزة المسموحة (§4). --}}
+                                <form class="inline-form" method="POST"
+                                      action="{{ route('admin.stores.updatePlatform', $store) }}">
+                                    @csrf
+                                    <select name="allowed_platforms" required>
+                                        @foreach (\App\Models\Store::PLATFORM_LABELS as $value => $label)
+                                            <option value="{{ $value }}"
+                                                @selected($store->allowed_platforms === $value)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                    <button class="btn btn-sm btn-ghost" type="submit">حفظ</button>
+                                </form>
                             </td>
                             <td>
                                 <div class="actions">

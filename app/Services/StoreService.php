@@ -66,8 +66,15 @@ class StoreService
 
         $store = auth()->user();
 
+        // بعد كلمة المرور عمداً (§3): لا نكشف قيد منصّة حساب لمن لا يملك
+        // كلمة مروره.
+        if (! $store->allowsPlatform($inputs['platform'])) {
+            return $this->sendError($store->platformDenialMessage(), 403);
+        }
+
         $token = JWTAuth::claims([
-            'token_version' => $store->token_version
+            'token_version' => $store->token_version,
+            'platform' => $inputs['platform'],
         ])->fromUser($store);
 
         return $this->sendResponse(['token' => $token,], 'تم تسجيل الدخول بنجاح.');

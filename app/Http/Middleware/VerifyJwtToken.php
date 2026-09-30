@@ -32,6 +32,25 @@ class VerifyJwtToken
                 return $this->sendError('Session expired', 401);
             }
 
+            // الفحوص مرتّبة عمداً: التوكن صالح ← الإصدار مطابق ← المنصّة
+            // معلنة ← المنصّة مسموحة. كل فحص يفترض نجاح ما قبله (§4).
+            $platform = $payload->get('platform');
+
+            // توكن أُصدر قبل 1.6 لا يحمل المنصّة — يُرفض ويُوجَّه للتحديث.
+            if (! $platform) {
+                return $this->sendError('يجب تحديث التطبيق للمتابعة', 401);
+            }
+
+            // تُقرأ الصلاحية من المتجر المحمَّل الآن، فتغييرُها من لوحة
+            // الإدارة يسري من أول طلب بلا رفع token_version.
+            if (! $store->allowsPlatform($platform)) {
+                return $this->sendError(
+                    $store->platformDenialMessage(),
+                    403,
+                    ['session_ended' => true]
+                );
+            }
+
         } catch (JWTException $ex) {
             return $this->sendError('يجب عليك إعادة تسجيل دخول المتجر', 401);
         }

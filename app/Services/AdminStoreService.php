@@ -86,6 +86,21 @@ class AdminStoreService
     }
 
     /**
+     * تعديل منصّات الدخول المسموحة (§5.3 من مواصفات 1.6).
+     *
+     * لا يرفع `token_version` عمداً: `VerifyJwtToken` يفحص المنصّة مع كل
+     * طلب مقابل هذه القيمة، فالجهاز الممنوع ينقطع من أول طلب بينما يبقى
+     * الجهاز المسموح داخلاً بلا إعادة تسجيل دخول.
+     */
+    public function updatePlatform(Store $store, string $allowedPlatforms): void
+    {
+        $this->storeRepository->update(
+            ['allowed_platforms' => $allowedPlatforms],
+            $store
+        );
+    }
+
+    /**
      * إيقاف الحساب فوراً.
      *
      * يعتمد على آليتين قائمتين بدل اختراع حالة جديدة:

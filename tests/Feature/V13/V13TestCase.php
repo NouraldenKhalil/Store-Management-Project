@@ -24,14 +24,14 @@ abstract class V13TestCase extends TestCase
 {
     use RefreshDatabase;
 
-    /** @var array<int, string> */
+    /** @var array<string, string> مفتاحه "{معرّف المتجر}|{المنصّة}" */
     private array $tokens = [];
 
     private int $seq = 0;
 
     /* ------------------------------ المتاجر والمصادقة ------------------------------ */
 
-    protected function createStore(string $name = 'متجر'): Store
+    protected function createStore(string $name = 'متجر', string $allowedPlatforms = 'both'): Store
     {
         $this->seq++;
 
@@ -43,22 +43,30 @@ abstract class V13TestCase extends TestCase
             'phone_number' => '0930000' . str_pad((string) $this->seq, 3, '0', STR_PAD_LEFT),
             'expire_date' => now()->addYear(),
             'token_version' => 1,
+            'allowed_platforms' => $allowedPlatforms,
         ]);
     }
 
-    protected function tokenFor(Store $store): string
+    /**
+     * توكن حقيقي لهذا المتجر.
+     *
+     * يحمل claim المنصّة تماماً كما يصدره `StoreService::login` منذ 1.6،
+     * وإلا رفضه `VerifyJwtToken` كتوكن من نسخة قديمة.
+     */
+    protected function tokenFor(Store $store, string $platform = 'desktop'): string
     {
-        return $this->tokens[$store->id] ??= JWTAuth::claims([
+        return $this->tokens[$store->id . '|' . $platform] ??= JWTAuth::claims([
             'token_version' => $store->token_version,
+            'platform' => $platform,
         ])->fromUser($store);
     }
 
     /**
      * الطلبات التالية تُرسل بتوكن هذا المتجر (يستبدل أي متجر سابق).
      */
-    protected function asStore(Store $store): static
+    protected function asStore(Store $store, string $platform = 'desktop'): static
     {
-        $token = $this->tokenFor($store);
+        $token = $this->tokenFor($store, $platform);
         $this->resetTenantState();
 
         return $this->withHeaders([

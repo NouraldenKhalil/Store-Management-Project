@@ -38,6 +38,7 @@ class AdminCredentialsTest extends TestCase
             'email' => $email,
             'phone_number' => '0999111222',
             'days_active' => 30,
+            'allowed_platforms' => 'both',
         ]);
     }
 

@@ -28,6 +28,14 @@ class BillResource extends JsonResource
             $data['updated_at'] = $this->getDateTime($this->updated_at);
         }
         $data['paid'] = $this->isPaid();
+        // المدفوع والمتبقّي (§6 من مواصفات 1.9): `paid` تقول «هل دُفع شيء»،
+        // وهذان يقولان كم — فيُعرف هل يُعرض زر «تسجيل دفعة».
+        $paidValue = $this->paidValue();
+        $data['paid_value'] = round($paidValue, 2);
+        $data['remaining_value'] = round(
+            ((float) $this->resource->total_value) - $paidValue,
+            2
+        );
         $data['contact'] = ContactResource::make($this->whenLoaded('contact'));
         $data['bill_items'] = BillItemResource::collection($this->whenLoaded('bill_items'));
         return $data;
@@ -38,6 +46,12 @@ class BillResource extends JsonResource
      * يُفضَّل تحميلها مسبقاً بـ withExists('payment') / loadExists('payment') لتفادي N+1؛
      * وإلا يُستعلَم عنها لكل فاتورة.
      */
+    /** مجموع الدفعات المرتبطة بهذه الفاتورة عبر `payments.bill_id`. */
+    private function paidValue(): float
+    {
+        return (float) $this->resource->payments()->sum('value');
+    }
+
     private function isPaid(): bool
     {
         $attributes = $this->resource->getAttributes();

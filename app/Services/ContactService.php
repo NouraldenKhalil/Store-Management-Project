@@ -10,8 +10,10 @@ use App\Http\Resources\OpeningBalanceResource;
 use App\Http\Resources\PaymentResource;
 use App\Models\Contact;
 use App\Repositories\ContactRepository;
+use App\Repositories\ContactStatementRepository;
 use App\Traits\ApiResponseTrait;
 use App\Traits\DateTimeTrait;
+use Illuminate\Support\Carbon;
 
 class ContactService
 {
@@ -23,6 +25,36 @@ class ContactService
     public function __construct(ContactRepository $contactRepository)
     {
         $this->contactRepository = $contactRepository;
+    }
+
+    /**
+     * كشف حساب جهة اتصال (§8.1 من مواصفات 1.9).
+     *
+     * نهاية المدى بلا وقت تُعتبر نهاية اليوم، وإلا استُبعدت حركات اليوم
+     * المختار نفسه من منتقي التواريخ — نفس معالجة الصندوق.
+     */
+    public function statement(Contact $contact, array $inputs)
+    {
+        $from = isset($inputs['created_at_from'])
+            ? Carbon::parse($inputs['created_at_from'])
+                ->startOfDay()->format('Y-m-d H:i:s')
+            : null;
+
+        $to = isset($inputs['created_at_to'])
+            ? Carbon::parse($inputs['created_at_to'])
+                ->endOfDay()->format('Y-m-d H:i:s')
+            : null;
+
+        $data = app(ContactStatementRepository::class)->build(
+            $contact,
+            $from,
+            $to,
+            $inputs['type'] ?? 'all'
+        );
+
+        $data['contact'] = new ContactResource($contact);
+
+        return $this->sendResponse($data, 'تم الحصول على كشف الحساب');
     }
 
     public function getContacts(array $inputs)

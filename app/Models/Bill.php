@@ -39,4 +39,15 @@ class Bill extends Model
     public function payment() {
         return $this->hasOne(Payment::class, 'bill_id');
     }
+
+    /**
+     * كل دفعات هذه الفاتورة.
+     *
+     * [payment] المفردة بقيت لأن `paid` تسأل عن الوجود فقط. أما الدفع بعد
+     * الإنشاء (§6 من مواصفات 1.9) فيسمح بعدّة دفعات جزئية على الفاتورة
+     * الواحدة، فالمتبقّي يحتاج مجموعها.
+     */
+    public function payments() {
+        return $this->hasMany(Payment::class, 'bill_id');
+    }
 }

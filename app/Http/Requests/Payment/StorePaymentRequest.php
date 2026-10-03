@@ -29,6 +29,9 @@ class StorePaymentRequest extends BaseRequest
             'value' => 'required|numeric',
             'direction' => ['required', Rule::in(PaymentDirection::values())],
             'note' => 'nullable|string|max:255',
+            // دفع فاتورة بعد إنشائها (§6 من مواصفات 1.9). اختياري: الدفعة
+            // المستقلّة تبقى كما كانت.
+            'bill_id' => ['nullable', Tenant::exists('bills')],
             'created_at' => [
                 'required',
                 'date',

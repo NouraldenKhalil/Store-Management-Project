@@ -14,7 +14,7 @@ class Expense extends Model
     protected $fillable = [
         'value',
         'note',
-        // 'مصروف' أو 'سحب' (App\enums\ExpenseKind)
+        // 'مصروف' أو 'سحب' أو 'إيداع' (App\enums\ExpenseKind)
         'kind',
         'created_at',
         'store_id'

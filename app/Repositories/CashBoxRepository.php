@@ -40,23 +40,32 @@ class CashBoxRepository
 {
     use DateTimeTrait;
 
-    public function getCashBoxData(string $created_at_from, string $created_at_to): array
-    {
+    /**
+     * @param  string|null  $since  نقطة بداية التراكم: لحظة آخر إغلاق، أو
+     *   null فمن البداية. الرصيد مالٌ في الصندوق لا صافي فترة، فلا يُصفَّر
+     *   بتحريك بداية العرض وحدها — الإغلاق يقصّ التراكم نفسه (§1.2).
+     */
+    public function getCashBoxData(
+        string $created_at_from,
+        string $created_at_to,
+        ?string $since = null
+    ): array {
         $period_cash_in = $this->cashIn($created_at_from, $created_at_to);
         $period_cash_out = $this->cashOut($created_at_from, $created_at_to);
         $period_expenses = $this->expensesSum(ExpenseKind::EXPENSE->value, $created_at_from, $created_at_to);
         $period_withdrawals = $this->expensesSum(ExpenseKind::WITHDRAWAL->value, $created_at_from, $created_at_to);
+        $period_deposits = $this->expensesSum(ExpenseKind::DEPOSIT->value, $created_at_from, $created_at_to);
         $period_net = $period_cash_in - $period_cash_out - $period_expenses - $period_withdrawals;
 
-        // الرصيد الافتتاحي: كل ما قبل بداية الفترة (strictly <)
-        $opening_balance = $this->cumulativeBalance($created_at_from, '<');
+        // الرصيد الافتتاحي: ما وقع بين نقطة التراكم وبداية الفترة (strictly <)
+        $opening_balance = $this->cumulativeBalance($created_at_from, '<', $since);
 
         // الرصيد تراكمي من البداية حتى created_at_to (يتجاهل created_at_from).
         // عندما from ≤ to: (< from) ∪ [from, to] = (≤ to) بالضبط، فنشتقّه من الافتتاحي + صافي الفترة
         // ليبقى الرصيد الافتتاحي + الحركات = الرصيد الختامي متطابقاً في الواجهة وتقرير الـ PDF.
         $balance = $created_at_from <= $created_at_to
             ? $opening_balance + $period_net
-            : $this->cumulativeBalance($created_at_to, '<=');
+            : $this->cumulativeBalance($created_at_to, '<=', $since);
 
         return [
             'opening_balance' => round($opening_balance, 2),
@@ -66,6 +75,7 @@ class CashBoxRepository
                 'cash_out' => round($period_cash_out, 2),
                 'expenses_total' => round($period_expenses, 2),
                 'withdrawals_total' => round($period_withdrawals, 2),
+                'deposits_total' => round($period_deposits, 2),
                 'net' => round($period_net, 2),
                 'sales_total' => round($this->salesSum($created_at_from, $created_at_to), 2),
             ],
@@ -78,19 +88,23 @@ class CashBoxRepository
     /**
      * رصيد الصندوق التراكمي من البداية حتى $to — المقارنة '<=' (شاملة) أو '<' (قبله تماماً).
      */
-    private function cumulativeBalance(string $to, string $to_operator): float
+    private function cumulativeBalance(string $to, string $to_operator, ?string $since = null): float
     {
-        return $this->cashIn(null, $to, $to_operator)
-            - $this->cashOut(null, $to, $to_operator)
-            - $this->expensesSum(ExpenseKind::EXPENSE->value, null, $to, $to_operator)
-            - $this->expensesSum(ExpenseKind::WITHDRAWAL->value, null, $to, $to_operator);
+        return $this->cashIn($since, $to, $to_operator)
+            - $this->cashOut($since, $to, $to_operator)
+            - $this->expensesSum(ExpenseKind::EXPENSE->value, $since, $to, $to_operator)
+            - $this->expensesSum(ExpenseKind::WITHDRAWAL->value, $since, $to, $to_operator);
     }
 
     private function cashIn(?string $from, string $to, string $to_operator = '<='): float
     {
         return $this->paymentsSum(PaymentDirection::IN->value, $from, $to, $to_operator)
             + $this->publicCustomerBillsSum($from, $to, $to_operator)
-            + $this->cashReturnsSum([BillType::SUPPLIER->value], $from, $to, $to_operator);
+            + $this->cashReturnsSum([BillType::SUPPLIER->value], $from, $to, $to_operator)
+            // الإيداع (§2 من مواصفات 1.9): دخلٌ للصندوق بسبب مكتوب. وُضع
+            // هنا لا في getCashBoxData فيسري على الفترة والرصيد التراكمي
+            // معاً بلا تكرار المنطق.
+            + $this->expensesSum(ExpenseKind::DEPOSIT->value, $from, $to, $to_operator);
     }
 
     private function cashOut(?string $from, string $to, string $to_operator = '<='): float

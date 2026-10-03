@@ -35,6 +35,7 @@ Route::prefix('contact')->middleware(['jwt.verify', 'activation'])->controller(C
     Route::get('/search', 'search');
     Route::post('/store', 'store');
     Route::get('/{contact}/product-search', 'productSearch');
+    Route::get('/{contact}/statement', 'statement');
     Route::get('/{contact}', 'show');
     Route::post('/{contact}', 'update');
     Route::delete('/{contact}', 'destroy');
@@ -104,7 +105,14 @@ Route::prefix('opening-balance')->middleware(['jwt.verify', 'activation'])->cont
     Route::delete('/{openingBalance}', 'destroy');
 });
 
-Route::get('cash-box', [CashBoxController::class, 'index'])->middleware(['jwt.verify', 'activation']);
+Route::prefix('cash-box')->middleware(['jwt.verify', 'activation'])->controller(CashBoxController::class)->group(function () {
+    Route::get('/', 'index');
+    // قبل '/closings/{closing}' ترتيباً طبيعياً؛ لا تعارض لأن المسارين
+    // مختلفا الطريقة والعمق.
+    Route::get('/closings', 'closings');
+    Route::post('/closings', 'close');
+    Route::get('/closings/{closing}', 'showClosing');
+});
 
 Route::get('report', [ReportController::class, 'getReport'])->middleware(['jwt.verify', 'activation']);
 Route::get('report/profits', [ReportController::class, 'profits'])->middleware(['jwt.verify', 'activation']);

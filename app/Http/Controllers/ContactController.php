@@ -7,6 +7,7 @@ use App\Http\Requests\Contact\SearchContactProductsRequest;
 use App\Http\Requests\Contact\SearchContactRequest;
 use App\Http\Requests\Contact\StoreContactRequest;
 use App\Http\Requests\Contact\UpdateContactRequest;
+use App\Http\Requests\Contact\StatementRequest;
 use App\Models\Contact;
 use App\Services\ContactService;
 
@@ -43,5 +44,10 @@ class ContactController extends Controller
 
     public function destroy(Contact $contact) {
         return $this->contactService->deleteContact($contact);
+    }
+
+    public function statement(StatementRequest $request, Contact $contact)
+    {
+        return $this->contactService->statement($contact, $request->validated());
     }
 }

@@ -28,7 +28,7 @@ class PlatformRestrictionTest extends V13TestCase
         return $this->postJson('/api/account/login', $payload);
     }
 
-    /** توكن كما كانت تصدره النسخ قبل 1.6: بلا claim المنصّة. */
+    /** توكن بلا claim المنصّة: النسخ قبل 1.6، وأي عميل لا يرسلها. */
     private function legacyToken(Store $store): string
     {
         return JWTAuth::claims(['token_version' => $store->token_version])->fromUser($store);
@@ -79,13 +79,22 @@ class PlatformRestrictionTest extends V13TestCase
             ->assertJsonPath('error_message', 'هذا الحساب مسموح له بالدخول من الجوال فقط');
     }
 
-    public function test_logging_in_without_a_platform_is_refused_as_an_outdated_app(): void
+    /**
+     * المنصّة اختيارية: إلزامُها كان يمنع دخول كل نسخة أقدم من 1.6 ويقفل
+     * حسابات عاملة. من لا يرسلها يدخل كما كان قبل الميزة.
+     */
+    public function test_logging_in_without_a_platform_still_works(): void
     {
         $store = $this->createStore('متجر', 'both');
 
-        $this->login($store, null)
-            ->assertStatus(422)
-            ->assertJsonPath('error_message', 'يجب تحديث التطبيق للمتابعة');
+        $this->login($store, null)->assertOk();
+    }
+
+    public function test_a_restricted_account_logs_in_without_a_platform(): void
+    {
+        $store = $this->createStore('متجر حاسوب', 'desktop');
+
+        $this->login($store, null)->assertOk();
     }
 
     /**
@@ -117,21 +126,22 @@ class PlatformRestrictionTest extends V13TestCase
         $this->getWithToken($this->legacyToken($store))->assertOk();
     }
 
-    public function test_an_old_token_is_rejected_for_a_restricted_account(): void
+    /**
+     * حتى الحساب المقيّد يمرّ بتوكن لا يعلن منصّته. الثمن المقبول: القيد
+     * يسري على العملاء الذين يعلنون منصّتهم وحدهم.
+     */
+    public function test_an_old_token_works_for_a_restricted_account_too(): void
     {
         $store = $this->createStore('متجر حاسوب', 'desktop');
 
-        $this->getWithToken($this->legacyToken($store))
-            ->assertStatus(401)
-            ->assertJsonPath('error_message', 'انتهت الجلسة، سجّل الدخول من جديد')
-            ->assertJsonPath('data.reauth_required', true);
+        $this->getWithToken($this->legacyToken($store))->assertOk();
     }
 
     /**
      * تقييد حساب كان مفتوحاً يُبطل التوكن القديم فوراً، فلا ينجو أحد من
      * القيد لمجرّد أن توكنه أقدم من الميزة.
      */
-    public function test_restricting_an_account_invalidates_its_old_token(): void
+    public function test_restricting_an_account_does_not_lock_out_an_old_token(): void
     {
         $store = $this->createStore('متجر', 'both');
         $token = $this->legacyToken($store);
@@ -141,7 +151,8 @@ class PlatformRestrictionTest extends V13TestCase
         DB::table('stores')->where('id', $store->id)
             ->update(['allowed_platforms' => 'mobile']);
 
-        $this->getWithToken($token)->assertStatus(401);
+        // لا قفل: التوكن لا يعلن منصّة فلا شيء يُقارَن به.
+        $this->getWithToken($token)->assertOk();
     }
 
     public function test_a_valid_token_stops_working_once_the_admin_forbids_its_platform(): void

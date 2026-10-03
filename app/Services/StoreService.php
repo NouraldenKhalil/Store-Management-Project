@@ -66,16 +66,21 @@ class StoreService
 
         $store = auth()->user();
 
-        // بعد كلمة المرور عمداً (§3): لا نكشف قيد منصّة حساب لمن لا يملك
-        // كلمة مروره.
-        if (! $store->allowsPlatform($inputs['platform'])) {
+        $platform = $inputs['platform'] ?? null;
+
+        // بعد كلمة المرور عمداً: لا نكشف قيد منصّة حساب لمن لا يملك كلمة
+        // مروره. ولا يُفحص القيد إلا إذا أعلن العميل منصّته — إلزامُها كان
+        // يقفل حسابات عاملة على النسخ الأقدم.
+        if ($platform !== null && ! $store->allowsPlatform($platform)) {
             return $this->sendError($store->platformDenialMessage(), 403);
         }
 
-        $token = JWTAuth::claims([
-            'token_version' => $store->token_version,
-            'platform' => $inputs['platform'],
-        ])->fromUser($store);
+        $claims = ['token_version' => $store->token_version];
+        if ($platform !== null) {
+            $claims['platform'] = $platform;
+        }
+
+        $token = JWTAuth::claims($claims)->fromUser($store);
 
         return $this->sendResponse(['token' => $token,], 'تم تسجيل الدخول بنجاح.');
     }

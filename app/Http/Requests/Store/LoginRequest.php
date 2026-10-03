@@ -25,18 +25,10 @@ class LoginRequest extends BaseRequest
         return [
             'email' => 'required|email|exists:stores,email',
             'password' => 'required|min:8',
-            // المنصّة إلزامية منذ 1.6: النسخ القديمة لا ترسلها فتُرفض عمداً
-            // وتُوجَّه إلى التحديث (§3).
-            'platform' => 'required|string|in:desktop,mobile',
-        ];
-    }
-
-    public function messages(): array
-    {
-        return [
-            'platform.required' => 'يجب تحديث التطبيق للمتابعة',
-            'platform.in' => 'يجب تحديث التطبيق للمتابعة',
-            'platform.string' => 'يجب تحديث التطبيق للمتابعة',
+            // اختيارية عمداً: إلزامُها كان يمنع دخول كل نسخة أقدم من 1.6
+            // ويقفل حسابات عاملة. من يرسلها يخضع لقيد المنصّة، ومن لا
+            // يرسلها يدخل كما كان قبل الميزة.
+            'platform' => 'nullable|string|in:desktop,mobile',
         ];
     }
 }

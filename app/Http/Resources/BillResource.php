@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Traits\DateTimeTrait;
+use App\Repositories\ContactStatementRepository;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -36,6 +37,12 @@ class BillResource extends JsonResource
             ((float) $this->resource->total_value) - $paidValue,
             2
         );
+        // الرصيد قبل الفاتورة وبعدها (§2.1 من مواصفات 2.0). null لفاتورة
+        // بلا جهة اتصال — الزبون العام لا رصيد له.
+        [$before, $after] = $this->balances();
+        $data['balance_before'] = $before;
+        $data['balance_after'] = $after;
+
         $data['contact'] = ContactResource::make($this->whenLoaded('contact'));
         $data['bill_items'] = BillItemResource::collection($this->whenLoaded('bill_items'));
         return $data;
@@ -46,6 +53,35 @@ class BillResource extends JsonResource
      * يُفضَّل تحميلها مسبقاً بـ withExists('payment') / loadExists('payment') لتفادي N+1؛
      * وإلا يُستعلَم عنها لكل فاتورة.
      */
+
+    /**
+     * [قبل, بعد] — أو [null, null] لفاتورة بلا جهة اتصال.
+     *
+     * «بعد» يُحسب من الحركات، و«قبل» بطرح أثر الفاتورة نفسها: مستندان في
+     * الثانية نفسها يجعلان الترتيب غير معرَّف، والطرح يبقي الرقمين متسقين.
+     *
+     * @return array{0: float|null, 1: float|null}
+     */
+    private function balances(): array
+    {
+        $contact = $this->resource->contact;
+        if ($contact === null) {
+            return [null, null];
+        }
+
+        $after = app(ContactStatementRepository::class)->balanceUpTo(
+            $contact,
+            (string) $this->resource->created_at
+        );
+
+        $delta = ContactStatementRepository::billDelta(
+            $this->resource->type,
+            (float) $this->resource->total_value
+        );
+
+        return [round($after - $delta, 2), $after];
+    }
+
     /** مجموع الدفعات المرتبطة بهذه الفاتورة عبر `payments.bill_id`. */
     private function paidValue(): float
     {

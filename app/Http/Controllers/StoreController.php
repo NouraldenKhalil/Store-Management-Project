@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Store\CreateRequest;
 use App\Http\Requests\Store\LoginRequest;
+use App\Http\Requests\Store\UpdateProfileRequest;
 use App\Http\Requests\Store\ReactiveAccount;
 use App\Http\Requests\Store\ResetPassword;
 use App\Models\Store;
@@ -45,5 +46,15 @@ class StoreController extends Controller
     public function logout(Request $request)
     {
         return $this->storeService->logout($request);
+    }
+
+    public function profile()
+    {
+        return $this->storeService->getProfile();
+    }
+
+    public function updateProfile(UpdateProfileRequest $request)
+    {
+        return $this->storeService->updateProfile($request->validated());
     }
 }

@@ -29,6 +29,12 @@ Route::prefix('account')->controller(StoreController::class)->group(function () 
     // دخول وخروج المتاجر — عامة بطبيعتها
     Route::post('/login', 'login');
     Route::post('/logout', 'logout')->middleware('jwt.verify');
+
+    // هوية المحل المطبوعة — يملكها صاحب المحل وحده (§1.3 من مواصفات 2.0)
+    Route::middleware(['jwt.verify', 'activation'])->group(function () {
+        Route::get('/profile', 'profile');
+        Route::post('/profile', 'updateProfile');
+    });
 });
 Route::prefix('contact')->middleware(['jwt.verify', 'activation'])->controller(ContactController::class)->group(function () {
     Route::get('/', 'index');

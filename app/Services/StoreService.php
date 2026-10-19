@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\Notifications\SendAccountInfoNotification;
 use App\Repositories\StoreRepository;
 use App\Traits\ApiResponseTrait;
+use App\Traits\ImageTrait;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -15,6 +16,7 @@ use Tymon\JWTAuth\Facades\JWTAuth;
 class StoreService
 {
     use ApiResponseTrait;
+    use ImageTrait;
 
     private StoreRepository $storeRepository;
     private AdminStoreService $adminStoreService;
@@ -95,5 +97,64 @@ class StoreService
         $token = $request->header('Authorization');
         JWTAuth::invalidate($token);
         return $this->sendResponse([], 'تم تسجيل الخروج بنجاج.');
+    }
+
+    /**
+     * هوية المحل المطبوعة (§1.3 من مواصفات 2.0).
+     *
+     * `name` مُضمَّن في الرد ليعرف التطبيق البديل حين يكون الاسم التجاري
+     * فارغاً — فلا تُطبع فاتورة بلا اسم.
+     */
+    public function getProfile()
+    {
+        $store = JWTAuth::user();
+
+        return $this->sendResponse(
+            $this->profilePayload($store),
+            'تم الحصول على معلومات المحل'
+        );
+    }
+
+    public function updateProfile(array $inputs)
+    {
+        $store = JWTAuth::user();
+
+        $attributes = [];
+        foreach (['business_name', 'business_phone', 'business_address'] as $key) {
+            // array_key_exists لا isset: إرسال الحقل فارغاً يعني «امسحه».
+            if (array_key_exists($key, $inputs)) {
+                $value = is_string($inputs[$key]) ? trim($inputs[$key]) : $inputs[$key];
+                $attributes[$key] = ($value === '' || $value === null) ? null : $value;
+            }
+        }
+
+        if (isset($inputs['logo'])) {
+            $attributes['logo'] = $this->updateImage('store', $store, $inputs['logo'], 'logo');
+        }
+
+        if ($attributes !== []) {
+            $store->update($attributes);
+        }
+
+        return $this->sendResponse(
+            $this->profilePayload($store->fresh()),
+            'تم حفظ معلومات المحل'
+        );
+    }
+
+    /** @return array<string, string|null> */
+    private function profilePayload($store): array
+    {
+        return [
+            'name' => $store->name,
+            'business_name' => $store->business_name,
+            'business_phone' => $store->business_phone,
+            'business_address' => $store->business_address,
+            // رابط كامل لا مسار تخزين — التطبيق يعرضه كما هو، تماماً
+            // كصور المنتجات.
+            'logo' => $store->logo === null
+                ? null
+                : $this->getImageUrlFromPath($store->logo),
+        ];
     }
 }

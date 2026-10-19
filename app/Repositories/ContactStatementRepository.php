@@ -77,6 +77,39 @@ class ContactStatementRepository
         ];
     }
 
+
+    /**
+     * رصيد جهة الاتصال شاملاً كل حركة تاريخها `<= $at` (§2.1 من مواصفات 2.0).
+     *
+     * يُستعمل لطباعة «الرصيد الحالي» على الفاتورة أو الإيصال. أما «الرصيد
+     * السابق» فيُشتقّ بطرح أثر المستند نفسه، لا باستعلام ثانٍ بتاريخ أقدم
+     * بلحظة: مستندان في الثانية نفسها يجعلان ترتيبهما غير معرَّف، والطرح
+     * يعطي رقمين متسقين دائماً مهما كان الترتيب.
+     */
+    public function balanceUpTo(Contact $contact, string $at): float
+    {
+        $total = 0.0;
+        foreach ($this->movements($contact, 'all') as $movement) {
+            if ($movement['date'] <= $at) {
+                $total += $movement['amount'];
+            }
+        }
+
+        return round($total, 2);
+    }
+
+    /** أثر فاتورة على الرصيد — نفس إشارة `BillRepository`. */
+    public static function billDelta(string $type, float $totalValue): float
+    {
+        return $type === BillType::SUPPLIER->value ? $totalValue : -$totalValue;
+    }
+
+    /** أثر دفعة على الرصيد — نفس إشارة `PaymentRepository`. */
+    public static function paymentDelta(string $direction, float $value): float
+    {
+        return $direction === PaymentDirection::IN->value ? $value : -$value;
+    }
+
     /**
      * كل حركات جهة الاتصال مرتّبة تصاعدياً بالتاريخ.
      *

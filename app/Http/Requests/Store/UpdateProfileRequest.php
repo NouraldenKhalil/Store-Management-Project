@@ -19,6 +19,8 @@ class UpdateProfileRequest extends BaseRequest
             'business_phone' => 'nullable|string|max:30',
             'business_address' => 'nullable|string|max:255',
             'logo' => 'nullable|image',
+            // سعر صرف الدولار بالليرة — عرض وطباعة فقط. فارغ = غير محدَّد.
+            'exchange_rate' => 'nullable|numeric|gt:0|max:99999999',
         ];
     }
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\BillController;
 use App\Http\Controllers\BillReturnController;
 use App\Http\Controllers\CashBoxController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\OpeningBalanceController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\StatisticsController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\UnitController;
 use Illuminate\Support\Facades\Route;
@@ -78,7 +80,7 @@ Route::prefix('product')->middleware(['jwt.verify', 'activation'])->controller(P
 
 Route::prefix('bill')->middleware(['jwt.verify', 'activation'])->controller(BillController::class)->group(function () {
     Route::get('/', 'index');
-    Route::post('/store', 'store');
+    Route::post('/store', 'store')->middleware('idempotent');
     Route::get('/{bill}', 'show');
     Route::post('/{bill}', 'update');
     Route::post('/{bill}/note', 'updateNote');
@@ -87,7 +89,7 @@ Route::prefix('bill')->middleware(['jwt.verify', 'activation'])->controller(Bill
 
 Route::prefix('payment')->middleware(['jwt.verify', 'activation'])->controller(PaymentController::class)->group(function () {
     Route::get('/', 'index');
-    Route::post('/store', 'store');
+    Route::post('/store', 'store')->middleware('idempotent');
     Route::delete('{payment}', 'destroy');
 });
 
@@ -100,7 +102,7 @@ Route::prefix('expense')->middleware(['jwt.verify', 'activation'])->controller(E
 
 Route::prefix('bill-return')->middleware(['jwt.verify', 'activation'])->controller(BillReturnController::class)->group(function () {
     Route::get('/', 'index');
-    Route::post('/store', 'store');
+    Route::post('/store', 'store')->middleware('idempotent');
     Route::get('/{billReturn}', 'show');
     Route::delete('/{billReturn}', 'destroy');
 });
@@ -122,3 +124,17 @@ Route::prefix('cash-box')->middleware(['jwt.verify', 'activation'])->controller(
 
 Route::get('report', [ReportController::class, 'getReport'])->middleware(['jwt.verify', 'activation']);
 Route::get('report/profits', [ReportController::class, 'profits'])->middleware(['jwt.verify', 'activation']);
+
+// الإحصائيات (قراءة فقط) — المسارات الثابتة قبل '/products/{product}/customers'
+Route::prefix('stats')->middleware(['jwt.verify', 'activation'])->controller(StatisticsController::class)->group(function () {
+    Route::get('/overview', 'overview');
+    Route::get('/products/top', 'topProducts');
+    Route::get('/products/movement', 'productsMovement');
+    Route::get('/products/{product}/customers', 'productCustomers');
+    Route::get('/customers/top', 'topCustomers');
+    Route::get('/customers/compare', 'compareCustomers');
+    Route::get('/suppliers/{contact}/products', 'supplierProducts');
+});
+
+// نسخة احتياطية كاملة لبيانات المتجر (قراءة فقط)
+Route::get('backup', [BackupController::class, 'backup'])->middleware(['jwt.verify', 'activation']);

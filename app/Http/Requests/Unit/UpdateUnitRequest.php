@@ -21,6 +21,12 @@ class UpdateUnitRequest extends BaseRequest
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
 
+    /** الرمز اختياري: الفراغ يمسح الرمز (null). */
+    protected function prepareForValidation(): void
+    {
+        $this->merge(UnitInput::normalize($this->all()));
+    }
+
     public function rules(): array
     {
         $unitId = $this->route('unit');
@@ -29,11 +35,13 @@ class UpdateUnitRequest extends BaseRequest
             'name' => [
                 'required',
                 'string',
+                'max:100',
                 Tenant::unique('units', 'name')->ignore($unitId),
             ],
             'symbol' => [
-                'required',
+                'nullable',
                 'string',
+                'max:50',
                 Tenant::unique('units', 'symbol')->ignore($unitId),
             ],
         ];

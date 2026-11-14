@@ -19,6 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'jwt.verify' => \App\Http\Middleware\VerifyJwtToken::class,
             'activation' => \App\Http\Middleware\CheckActivationMiddleware::class,
             'admin.auth' => \App\Http\Middleware\AdminAuthMiddleware::class,
+            // منع تكرار طلبات الإنشاء عند إعادة الإرسال (Idempotency-Key) — بعد jwt.verify دائماً
+            'idempotent' => \App\Http\Middleware\EnsureIdempotency::class,
             ]);
 
         // عزل المتاجر (§3.9): التحقق من التوكن يسبق ربط نماذج المسار (route model binding)،

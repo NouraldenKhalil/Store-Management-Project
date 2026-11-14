@@ -79,7 +79,27 @@ class BillResource extends JsonResource
             (float) $this->resource->total_value
         );
 
+        // الفاتورة المدفوعة تُنشئ دفعة تلقائية بنفس التاريخ، و«بعد» يشملها
+        // (أثرهما معاً صفر). طرح أثر الفاتورة وحدها كان يُظهر رصيداً سابقاً
+        // خاطئاً بقيمة الفاتورة؛ فيُطرح أيضاً أثر دفعاتها في نفس اللحظة.
+        // الدفعات اللاحقة على الفاتورة خارج «بعد» أصلاً فلا تُمسّ.
+        $delta += $this->sameMomentPaymentsDelta();
+
         return [round($after - $delta, 2), $after];
+    }
+
+    /** أثر دفعات هذه الفاتورة المسجّلة في لحظة الفاتورة نفسها. */
+    private function sameMomentPaymentsDelta(): float
+    {
+        $createdAt = (string) $this->resource->getRawOriginal('created_at');
+
+        return (float) $this->resource->payments()
+            ->where('created_at', $createdAt)
+            ->get(['direction', 'value'])
+            ->sum(fn ($p) => ContactStatementRepository::paymentDelta(
+                $p->direction,
+                (float) $p->value
+            ));
     }
 
     /** مجموع الدفعات المرتبطة بهذه الفاتورة عبر `payments.bill_id`. */

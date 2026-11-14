@@ -132,6 +132,12 @@ class StoreService
             $attributes['logo'] = $this->updateImage('store', $store, $inputs['logo'], 'logo');
         }
 
+        // سعر الصرف: غيابه لا يمسّه، وإرساله فارغاً يمسحه.
+        if (array_key_exists('exchange_rate', $inputs)) {
+            $rate = $inputs['exchange_rate'];
+            $attributes['exchange_rate'] = ($rate === '' || $rate === null) ? null : (float) $rate;
+        }
+
         if ($attributes !== []) {
             $store->update($attributes);
         }
@@ -155,6 +161,10 @@ class StoreService
             'logo' => $store->logo === null
                 ? null
                 : $this->getImageUrlFromPath($store->logo),
+            // ليرة سورية لكل دولار — للطباعة فقط، لا يدخل في أي حساب.
+            'exchange_rate' => $store->exchange_rate === null
+                ? null
+                : (float) $store->exchange_rate,
         ];
     }
 }

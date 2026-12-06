@@ -65,6 +65,16 @@ class ProductService
      * تعديل أسعار عدة منتجات بطلب واحد (§1.1). التحقق ضمن BulkPricesRequest،
      * والكتابة كلها معاملة واحدة في المستودع.
      */
+    public function stockCount(array $inputs)
+    {
+        $result = $this->productRepository->stockCount(
+            $inputs['items'],
+            isset($inputs['note']) && trim($inputs['note']) !== '' ? trim($inputs['note']) : null
+        );
+
+        return $this->sendResponse($result, 'تم حفظ الجرد بنجاح');
+    }
+
     public function bulkUpdatePrices(array $inputs)
     {
         $updated = $this->productRepository->bulkUpdatePrices($inputs['items']);

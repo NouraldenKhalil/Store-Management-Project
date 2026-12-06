@@ -24,6 +24,7 @@ class BackupTest extends V13TestCase
         'bill_return_items',
         'expenses',
         'cash_box_closings',
+        'stock_adjustments',
     ];
 
     /**
@@ -64,6 +65,10 @@ class BackupTest extends V13TestCase
         ])->assertStatus(201);
 
         $this->asStore($store)->postJson('/api/cash-box/closings', ['name' => 'إغلاق'])->assertSuccessful();
+
+        $this->asStore($store)->postJson('/api/product/stock-count', [
+            'items' => [['id' => $product->id, 'quantity' => 40]],
+        ])->assertOk();
 
         return ['product' => $product->id, 'customer' => $customer->id, 'bill' => $billId, 'return' => $returnId];
     }

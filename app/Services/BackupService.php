@@ -106,6 +106,7 @@ class BackupService
             ),
             'expenses' => $own('expenses'),
             'cash_box_closings' => $own('cash_box_closings'),
+            'stock_adjustments' => $own('stock_adjustments'),
         ];
     }
 

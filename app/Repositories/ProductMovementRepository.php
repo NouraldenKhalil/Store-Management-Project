@@ -21,6 +21,9 @@ use Tymon\JWTAuth\Facades\JWTAuth;
  *   استثناء: مرتجع قديم لفاتورة 'مورد' أخرج البضاعة من المخزن فعلاً → stock_effect='out'
  *   حتى تبقى القائمة مطابقة لحركة المخزون الحقيقية.
  *
+ * تعديلات الجرد:
+ *   type='جرد' · source='adjustment' · stock_effect حسب إشارة الفرق · بلا قيمة مالية
+ *
  * الملخص = تجميع للقائمة نفسها حسب النوع، فيتطابق دائماً مع ما يُعرض.
  * الترتيب: created_at تنازلياً. التاريخان اختياريان (بدونهما: كل الفترة).
  *
@@ -97,6 +100,28 @@ class ProductMovementRepository
             ];
         }
 
+        $adjusted_qty = 0;
+        foreach ($this->adjustmentLines($product->id, $store_id, $from, $to) as $line) {
+            $difference = (int) $line->difference;
+            $adjusted_qty += $difference;
+
+            $movements[] = [
+                'source' => 'adjustment',
+                'document_id' => (int) $line->id,
+                'type' => 'جرد',
+                'bill_type' => null,
+                'created_at' => $this->getDateTime($line->created_at),
+                'contact_name' => $line->note ?: 'تعديل جرد',
+                'quantity' => abs($difference),
+                'price' => 0.0,
+                'discount' => 0.0,
+                'total' => 0.0,
+                'stock_effect' => $difference > 0 ? 'in' : 'out',
+                'old_quantity' => (int) $line->old_quantity,
+                'new_quantity' => (int) $line->new_quantity,
+            ];
+        }
+
         // صيغة التاريخ Y-m-d H:i:s مرتبة أبجدياً = مرتبة زمنياً.
         // usort مستقر في PHP 8: سطور المستند الواحد تبقى بترتيب إدخالها.
         usort($movements, function ($first, $second) {
@@ -113,6 +138,8 @@ class ProductMovementRepository
                 'sold_qty' => $sold_qty,
                 'purchased_qty' => $purchased_qty,
                 'returned_qty' => $returned_qty,
+                // صافي تعديلات الجرد: موجب = زيادة، سالب = نقص
+                'adjusted_qty' => $adjusted_qty,
                 'sales_value' => $this->money($sales_value),
                 'purchases_value' => $this->money($purchases_value),
             ],
@@ -174,6 +201,17 @@ class ProductMovementRepository
             ->orderBy('bill_returns.id', 'desc')
             ->orderBy('bill_return_items.id')
             ->get();
+    }
+
+    private function adjustmentLines(int $product_id, int $store_id, ?string $from, ?string $to)
+    {
+        $query = DB::table('stock_adjustments')
+            ->where('store_id', $store_id)
+            ->where('product_id', $product_id)
+            ->select(['id', 'old_quantity', 'new_quantity', 'difference', 'note', 'created_at']);
+        $this->applyPeriod($query, 'stock_adjustments.created_at', $from, $to);
+
+        return $query->orderBy('created_at', 'desc')->orderBy('id', 'desc')->get();
     }
 
     private function productData(Product $product, int $store_id): array

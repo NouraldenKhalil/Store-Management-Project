@@ -4,6 +4,8 @@ namespace App\Repositories;
 
 use App\enums\BillType;
 use App\Models\Product;
+use App\Models\StockAdjustment;
+use App\Support\Tenant;
 use App\Traits\ImageTrait;
 use Illuminate\Support\Facades\DB;
 use Tymon\JWTAuth\Facades\JWTAuth;
@@ -108,6 +110,60 @@ class ProductRepository
      * @param array<int, array{id:int|string, price?:float|int|null, cost_price?:float|int|null}> $items
      * @return int عدد المنتجات التي كُتب لها سعر
      */
+    /**
+     * الجرد: يثبّت الكمية الفعلية لكل منتج ويسجّل الفرق في stock_adjustments.
+     *
+     * المنتج مقفل أثناء القراءة والكتابة فلا تضيع فاتورة تُحفظ بنفس اللحظة.
+     * المنتج الذي لم تتغيّر كميته لا يُكتب ولا يُسجَّل (إعادة الطلب آمنة).
+     *
+     * @return array{adjusted:int, increase:int, decrease:int}
+     */
+    public function stockCount(array $items, ?string $note): array
+    {
+        return DB::transaction(function () use ($items, $note) {
+            $result = ['adjusted' => 0, 'increase' => 0, 'decrease' => 0];
+            $storeId = Tenant::id();
+
+            foreach ($items as $item) {
+                $product = Product::query()
+                    ->whereKey((int) $item['id'])
+                    ->lockForUpdate()
+                    ->first();
+                if ($product === null) {
+                    continue;
+                }
+
+                $old = (int) $product->quantity;
+                $new = (int) $item['quantity'];
+                $difference = $new - $old;
+                if ($difference === 0) {
+                    continue;
+                }
+
+                $product->quantity = $new;
+                $product->save();
+
+                StockAdjustment::create([
+                    'store_id' => $storeId ?? $product->store_id,
+                    'product_id' => $product->id,
+                    'old_quantity' => $old,
+                    'new_quantity' => $new,
+                    'difference' => $difference,
+                    'note' => $note,
+                ]);
+
+                $result['adjusted']++;
+                if ($difference > 0) {
+                    $result['increase'] += $difference;
+                } else {
+                    $result['decrease'] += -$difference;
+                }
+            }
+
+            return $result;
+        });
+    }
+
     public function bulkUpdatePrices(array $items): int
     {
         return DB::transaction(function () use ($items) {

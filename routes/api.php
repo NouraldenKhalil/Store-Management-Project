@@ -72,6 +72,7 @@ Route::prefix('product')->middleware(['jwt.verify', 'activation'])->controller(P
     // قبل '/{product}' عمداً: وإلا التقط مسارُ التعديل الكلمةَ bulk-prices
     // كمعرّف منتج فأعطى 404.
     Route::post('/bulk-prices', 'bulkPrices');
+    Route::post('/stock-count', 'stockCount');
     Route::get('/{product}/movements', 'movements');
     Route::get('/{product}', 'show');
     Route::post('/{product}', 'update');

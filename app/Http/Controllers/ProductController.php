@@ -6,6 +6,7 @@ use App\Http\Requests\Product\BulkPricesRequest;
 use App\Http\Requests\Product\GetProductMovementsRequest;
 use App\Http\Requests\Product\GetProductsRequest;
 use App\Http\Requests\Product\SearchProductsRequest;
+use App\Http\Requests\Product\StockCountRequest;
 use App\Http\Requests\Product\StoreProductRequest;
 use App\Http\Requests\Product\UpdateProductRequest;
 use App\Models\Product;
@@ -46,6 +47,10 @@ class ProductController extends Controller
      */
     public function bulkPrices(BulkPricesRequest $request) {
         return $this->productService->bulkUpdatePrices($request->validated());
+    }
+
+    public function stockCount(StockCountRequest $request) {
+        return $this->productService->stockCount($request->validated());
     }
 
     public function destroy(Product $product) {

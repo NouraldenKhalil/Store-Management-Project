@@ -49,6 +49,14 @@ Route::prefix('contact')->middleware(['jwt.verify', 'activation'])->controller(C
     Route::delete('/{contact}', 'destroy');
 });
 
+// شرائح الحسم — نسبة عامة + نسب أصناف، تُطبَّق تلقائياً في فواتير زبائنها.
+Route::prefix('discount-tier')->middleware(['jwt.verify', 'activation'])->controller(\App\Http\Controllers\DiscountTierController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::post('/store', 'store');
+    Route::post('/{discountTier}', 'update');
+    Route::delete('/{discountTier}', 'destroy');
+});
+
 Route::prefix('category')->middleware(['jwt.verify', 'activation'])->controller(CategoryController::class)->group(function () {
     Route::get('/', 'index');
     Route::get('/search', 'search');

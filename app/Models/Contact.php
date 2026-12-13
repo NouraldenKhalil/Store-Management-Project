@@ -20,6 +20,8 @@ class Contact extends Model
         'phone_number',
         'address',
         'type',
+        // شريحة الحسم — null = السعر الطبيعي
+        'discount_tier_id',
         'debts_value',
         'store_id'
     ];

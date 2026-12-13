@@ -89,6 +89,8 @@ class BackupService
 
         return [
             'categories' => $own('categories'),
+            'discount_tiers' => $own('discount_tiers'),
+            'discount_tier_rules' => $own('discount_tier_rules'),
             'units' => $own('units'),
             'products' => $own('products'),
             'contacts' => $own('contacts'),

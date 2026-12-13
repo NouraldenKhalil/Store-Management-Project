@@ -37,6 +37,7 @@ class StoreContactRequest extends BaseRequest
                 Tenant::unique('contacts', 'phone_number'),
             ],
             'type' => 'required|in:زبون,مورد,زبون ومورد',
+            'discount_tier_id' => ['sometimes', 'nullable', 'integer', Tenant::exists('discount_tiers')],
             // توافق مع التطبيق القديم (≤1.2.1) §3.7: يتحوّل إلى قيد في opening_balances
             'opening_balance' => 'nullable|numeric',
         ];

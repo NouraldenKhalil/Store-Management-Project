@@ -25,6 +25,8 @@ class BackupTest extends V13TestCase
         'expenses',
         'cash_box_closings',
         'stock_adjustments',
+        'discount_tiers',
+        'discount_tier_rules',
     ];
 
     /**
@@ -65,6 +67,12 @@ class BackupTest extends V13TestCase
         ])->assertStatus(201);
 
         $this->asStore($store)->postJson('/api/cash-box/closings', ['name' => 'إغلاق'])->assertSuccessful();
+
+        $this->asStore($store)->postJson('/api/discount-tier/store', [
+            'name' => 'موزع',
+            'default_percent' => 10,
+            'rules' => [['category_id' => DB::table('products')->where('id', $product->id)->value('category_id'), 'percent' => 15]],
+        ])->assertStatus(201);
 
         $this->asStore($store)->postJson('/api/product/stock-count', [
             'items' => [['id' => $product->id, 'quantity' => 40]],

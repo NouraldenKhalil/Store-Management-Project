@@ -39,6 +39,7 @@ class UpdateContactRequest extends BaseRequest
                 Tenant::unique('contacts', 'phone_number')->ignore($contactId),
             ],
             'type' => 'sometimes|in:زبون ومورد',
+            'discount_tier_id' => ['sometimes', 'nullable', 'integer', Tenant::exists('discount_tiers')],
         ];
     }
 }
